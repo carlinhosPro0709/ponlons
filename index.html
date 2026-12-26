@@ -12,13 +12,17 @@ canvas{width:100%;display:block;border-radius:10px;background:#2b3060;touch-acti
 #janela{position:absolute;inset:0;background:rgba(29,33,64,.96);border-radius:10px;overflow:auto;padding:12px}
 #msg{min-height:38px;margin:6px 0;color:var(--mut)}
 .ctl{display:flex;justify-content:space-between;gap:10px;align-items:center}
-.pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,48px);gap:3px}
+.joy{position:relative;flex:none;width:clamp(116px,36vw,156px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#2f3566 0 55%,#252a55 56%);border:3px solid #5058a0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.joy::before{content:"▲\A◀              ▶\A▼";white-space:pre;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;font:12px/4.2 system-ui;color:#8a93d8;pointer-events:none}
+#pino{position:absolute;left:29%;top:29%;width:42%;height:42%;border-radius:50%;background:radial-gradient(circle at 35% 30%,#aab2ff,#5058a0);border:2px solid #fff;pointer-events:none}
+#pkd{position:absolute;left:6px;bottom:6px;width:clamp(46px,15%,62px);padding:0;background:none;border:0;line-height:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));touch-action:manipulation}
+#pkd svg{width:100%;height:auto}
 .acoes button{padding:7px 4px}
 .acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;max-width:210px;min-width:0}
 button{background:var(--panel);color:var(--fg);border:2px solid #5058a0;border-radius:10px;font:600 14px system-ui;padding:9px 6px;touch-action:none}
 button:active{background:var(--acc);color:#222}
 button:focus-visible{outline:3px solid var(--acc)}
-@media(max-width:380px){.pad{grid-template-columns:repeat(3,44px)}.acoes button{font-size:12px;padding:7px 1px;overflow:hidden}}
+@media(max-width:380px){.acoes button{font-size:12px;padding:7px 1px;overflow:hidden}}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card{display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:manipulation}
 .card canvas{width:84px;background:transparent}
@@ -33,11 +37,7 @@ input:not([type=checkbox]),select{font:14px system-ui;padding:8px;margin:3px 0;m
 <div id="msg" aria-live="polite"></div>
 <div id="chat" hidden><div id="log" aria-live="polite"></div><form id="cf"><input id="ct" maxlength="160" placeholder="Mensagem"><button>Enviar</button></form></div>
 <div class="ctl">
- <div class="pad">
-  <i></i><button data-d="0,-1" aria-label="cima">▲</button><i></i>
-  <button data-d="-1,0" aria-label="esquerda">◀</button><i></i><button data-d="1,0" aria-label="direita">▶</button>
-  <i></i><button data-d="0,1" aria-label="baixo">▼</button><i></i>
- </div>
+ <div class="joy" id="joy" role="application" aria-label="Analógico de movimento (no teclado, use as setas)"><div id="pino"></div></div>
  <div class="acoes" id="acoes"></div>
 </div>
 </main>
@@ -305,7 +305,7 @@ function mundo(){
  for(const p of Object.values(outros))if(!p.d||p.d===1000||p.d===2000)outro(p);
  for(const n of trein){pessoa(n.i*C+15,n.j*C+14,false,n.cor);x.fillStyle=J.vencidos[n.id]?'#5bd66f':'#ff4f6d';x.font='bold 14px system-ui';x.fillText(J.vencidos[n.id]?'✓':'VS',n.i*C+8,n.j*C-10)}
  for(const n of npcs){pessoa(n.i*C+15,n.j*C+14,false,n.cor);const m=J.missoes[n.id];if(!m||!m.ok){x.fillStyle='#ffcf3f';x.font='bold 18px system-ui';x.fillText(m?'?':'!',n.i*C+11,n.j*C-12+Math.sin(t/10)*3)}}
- bicho(x,J.time[J.at].id,wp.x-hx*26,wp.y-dy_*26,10);pessoa(wp.x,wp.y-4,andando);
+ const hn=Math.hypot(hx,dy_)||1;bicho(x,J.time[J.at].id,wp.x-hx/hn*26,wp.y-dy_/hn*26,10);x.save();x.translate(wp.x,0);x.scale(olha<0?-1:1,1);pessoa(0,wp.y-4,andando);x.restore();
  x.restore();
  x.fillStyle='rgba(29,33,64,.85)';x.fillRect(6,6,348,22);x.fillStyle='#fff';x.font='bold 12px system-ui';
  x.fillText(rotulo(),12,21);
@@ -1659,7 +1659,7 @@ const AMBIENTE={
 const CAMARAS=['pedra','terra','metal','normal','sombrio'];
 const rocha=id=>S[id][1]==='terra'&&/Pedr|Roch|Penhas|Argil|Torr|Tijol|Mural|Coloss/.test(S[id][0]);
 const serve=(id,t)=>t==='pedra'?rocha(id):t==='terra'?S[id][1]==='terra'&&!rocha(id):S[id][1]===t;
-const selvagens=()=>Object.keys(S).filter(id=>!isJ(id)&&!/^(e_|zi|chudar|asunfler|plomodov|piero)/.test(id));
+const selvagens=()=>Object.keys(S).filter(id=>!isJ(id)&&!/^(z?ev_|e_|zi|chudar|asunfler|plomodov|piero)/.test(id));
 const estagioOk=(id,nv)=>{const d=DEF2[id];return!d||d.unico||d.st===1||(d.st===2&&nv>=14)||(d.st===3&&nv>=28)};
 const aguaGrande=(i,j)=>[[0,0],[-1,0],[0,-1],[-1,-1]].some(([u,v])=>[[0,0],[1,0],[0,1],[1,1]].every(([a,b])=>mapa[j+v+b]?.[i+u+a]==='W'));
 const margem=(i,j)=>{for(let v=-2;v<3;v++)for(let u=-2;u<3;u++)if(mapa[j+v]?.[i+u]==='W'&&aguaGrande(i+u,j+v))return true;return false};
@@ -1886,6 +1886,445 @@ botoes=function(){
  const poe=(n,f)=>{const b=document.createElement('button');b.textContent=n;b.onpointerdown=e=>{e.preventDefault();f()};b.onkeydown=e=>{if(e.key==='Enter')f()};$('acoes').append(b)};
  if(J&&!nadando&&!voando&&!dentro&&J.time.some(m=>nada_(m.id)))poe('Nadar',nadar);
  poe('Servidores',()=>{if(modo==='mundo')tenta(servidores)});
+};
+/* ===== Geração 2: coleção Constelação (40 linhas, 120 espécies novas) ===== */
+// Para acrescentar mais: uma linha em NOVAS2 = 'tipo|Nome1,Nome2,Nome3'. Corpo e enfeite saem da posição na lista.
+const NOVAS2=[
+'agua|Gelimba,Medulume,Abissária','terra|Lagartijo,Dunalagarto,Terrarca','fogo|Brasotim,Flamegota,Incendor','voador|Pipilo,Vendavim,Zefirante','agua|Lambarito,Cardumar,Oceanarca',
+'planta|Brotinho,Umbrela,Florestim','inseto|Zunito,Zangarra,Imperazum','metal|Cubito,Blocante,Titaferro','veneno|Fiapeto,Visgorro,Peçonarca','psiquico|Ronrim,Mentigato,Oniralis',
+'raio|Fagulhim,Voltargueta,Tempestrela','dragao|Escaminho,Dracorrente,Wyrmastro','gelo|Flocotim,Gelágua,Glaciarca','fada|Plumica,Fadárvore,Celestine','luz|Lumipeixe,Faroluz,Solmarino',
+'sombrio|Breuzelo,Penumbrago,Noctarbo','fantasma|Assombrito,Espectroz,Almarante','lutador|Soquete,Murralho,Colossoco','normal|Minhoco,Serpentil,Longarino','veloz|Ligeiro,Corrisco,Meteolince',
+'planta|Orvalim,Orvalume,Prismalga','fogo|Braselho,Salamito,Vulcarato','terra|Argilim,Barrogota,Monólito','gelo|Pinguito,Nevoante,Boreálion','metal|Sardinox,Cromarim,Leviatron',
+'sombrio|Fungrino,Sombrumelo,Trevarvore','luz|Vagalim,Lampirídio,Auroptero','terra|Seixito,Rochedor,Montanarca','agua|Enguito,Correntia,Maremestre','raio|Gatilampo,Faiscuar,Trovelino',
+'dragao|Ovelume,Astrodusa,Cosmarinha','veneno|Toxito,Peçonhardo,Miasmodrilo','psiquico|Ideola,Sinapsa,Cerebrion','voador|Peninha,Albatroz-Rei,Nimbogaro','fada|Coralim,Recifada,Sereluz',
+'inseto|Larvitim,Casulenta,Borbolore','fantasma|Velinha,Candeeira,Lanternário','lutador|Pugnito,Karatouro,Campeatlas','veloz|Raspito,Dardante,Flechastro','fogo|Fagulêo,Jubardente,Solfelino'];
+// 10 corpos: [partes, extra do 2º estágio, extra do 3º, olhos, jeito, topo da cabeça, onde vive]
+const CORPOS=[
+ [[`<M-24 6C-30 30-20 36-24 48M-8 10C-6 30-16 34-8 48M8 10C6 30 18 34 8 48M24 6C30 30 20 36 24 48|t`,`M-32 6C-32-42 32-42 32 6C20 14 10 2 0 12C-10 2-20 14-32 6Z|c`,E2(0,-24,14,5)+'|l'],[`<${O(-36,20,6)}|a`,`<${O(36,20,6)}|a`],[`<${E2(0,-6,46,12)}|g`],[-11,-10,6,22,0],'flutua',[0,-32],'boiando sobre o lago'],
+ [[`<^M22 24C44 22 46 2 36-4C40 14 30 16 16 16Z|d`,`M-20 36L-24 48L-12 48L-10 36ZM16 36L14 48L28 48L26 34Z|d`,E2(4,26,28,17)+'|c',O(-22,6,19)+'|c',E2(6,34,18,7)+'|l'],[`M0 12L6-2L12 12ZM16 14L24 2L28 18Z|a`],[`<M-4 14C-6-14 28-18 40 6C24 0 12 6 8 14Z|b`],[-31,2,5,15,0],'anda',[-22,-12],'entre as pedras mornas'],
+ [[`M-26 30C-30 2-10-14 0-34C10-14 30 2 26 30C22 48-22 48-26 30Z|c`,E2(0,30,15,12)+'|l',E2(-14,47,9,4)+'|d',E2(14,47,9,4)+'|d',`M-26 18C-40 18-40 34-30 34ZM26 18C40 18 40 34 30 34Z|c`],[`<M-18-6C-38-14-36-28-24-30C-26-18-18-14-10-14ZM18-6C38-14 36-28 24-30C26-18 18-14 10-14Z|a`],[`<*M0-46C26-30 40-8 34 20C26-6 14-20 0-34C-14-20-26-6-34 20C-40-8-26-30 0-46Z|a`],[-9,8,6,18,0],'pula',[0,-28],'nas trilhas ensolaradas'],
+ [[`M-10 38L-14 48M10 38L14 48|t`,`<^M18 18L44 8L40 24L46 34L18 30Z|d`,O(0,10,28)+'|c',E2(-2,22,16,13)+'|l',`M-26 6L-42 12L-26 18Z|a`,`~M6 6C24-8 42 4 40 22C30 14 22 24 12 20Z|d`],[`<~M-18 0C-42-18-46 6-38 12C-34 2-26 8-18 12Z|c`],[`<M14-12C30-44 48-34 46-22C36-30 28-20 26-6Z|b`],[-16,0,6,18,0],'voa',[0,-18],'nas correntes de vento'],
+ [[`<^M22 8L46-12L40 8L46 28Z|d`,`<M-10-10C0-30 16-26 22-10Z|d`,E2(-4,10,32,22)+'|c',E2(-8,20,22,9)+'|l',`~M0 12C14 8 20 20 12 28C8 20 2 20 0 12Z|a`,`M-35 16C-30 20-26 20-22 18|t`],[`<M-4 30C4 46 18 44 16 28Z|a`],[`<M-18-8L-14-30L-4-14L4-34L12-12L22-26L22-6Z|b`],[-22,4,6,0,0],'nada',[-12,-14],'nos remansos'],
+ [[`M-14 12C-18 34-18 44-24 48L24 48C18 44 18 34 14 12Z|l`,`M-38 12C-38-34 38-34 38 12C24 22-24 22-38 12Z|c`,O(-18,-8,6)+'|w',O(16,-12,8)+'|w'],[`M-16 34C-32 28-34 18-30 14C-22 16-16 24-16 34ZM16 34C32 28 34 18 30 14C22 16 16 24 16 34Z|b`],[`<${E2(0,-6,48,30)}|g`],[-7,30,4.5,14,0],'balanca',[0,-22],'nas clareiras úmidas'],
+ [[`<~M-4-6C-30-36-48-18-40-6C-30 6-14 6-4 0ZM10-6C36-36 54-18 46-6C36 6 20 6 10 0Z|l`,`M-18 30L-24 46M0 34L0 48M16 30L24 46|t`,O(24,22,15)+'|d',O(6,14,17)+'|c',O(-18,4,19)+'|c',`M-28-12C-32-26-40-30-44-26M-10-14C-8-28 0-30 4-26|t`],[O(24,22,6)+'|a'],[`M34 30L50 42L32 38Z|a`],[-27,2,6,17,2],'voa',[-18,-16],'entre as flores altas'],
+ [[`M-22 36L-24 48L-6 48L-8 36ZM8 36L6 48L24 48L22 36Z|d`,`M-26-10L26-10L30 38L-30 38Z|c`,`M-30-6L-44-2L-44 30L-30 28ZM30-6L44-2L44 30L30 28Z|d`,`M-18-32L18-32L20-10L-20-10Z|c`,`M-10 6L10 6L8 24L-8 24Z|a`],[`<M-42-14L-30-24L-24-6ZM42-14L30-24L24-6Z|b`],[`<M-48 10L-56-20L-38-14L-30 4ZM48 10L56-20L38-14L30 4Z|a`],[-8,-21,4.5,16,1],'respira',[0,-32],'nas minas antigas'],
+ [[`<^M-6 40C30 52 48 30 30 18C16 10 32-2 44 4C32-18 2-6 10 16C16 30 0 32-6 28Z|d`,`M-30 46C-44 36-14 30-14 8L2 8C4 36 16 44-8 48Z|c`,E2(-10,0,21,17)+'|c',`M-30 4L-44 8M-44 8L-48 4M-44 8L-48 12|t`],[`M-14 14L-2 16L-4 26L-14 24ZM-16 30L-4 34L-8 40L-18 36Z|l`],[`<M-26-6C-44-24-30-40-16-30C-10-42 12-36 8-20C22-18 18 2 6 2Z|b`],[-20,-4,5.5,17,1],'anda',[-10,-16],'enrolado junto às raízes'],
+ [[`<^M18 34C44 40 48 10 34 6C40 22 30 28 16 24Z|d`,`M-18 14C-28 30-26 44-20 48L20 48C26 44 28 30 18 14Z|c`,E2(0,32,11,13)+'|l',`M-24-16L-28-40L-8-26ZM24-16L28-40L8-26Z|c`,O(0,-6,25)+'|c',`M-4 4L4 4L0 8Z|n`,`M-12 6L-32 4M-12 10L-30 14M12 6L32 4M12 10L30 14|t`],[`M-22-30L-22-24L-16-26ZM22-30L22-24L16-26Z|a`],[`<M-24 0L-44 6L-30 12L-40 24L-18 18ZM24 0L44 6L30 12L40 24L18 18Z|b`],[-10,-9,6,20,2],'respira',[0,-30],'nos telhados e muros']];
+// 4 enfeites, presos no topo da cabeça
+const enfeite=(v,[a,b],g)=>{const P=(d,k)=>d.replace(/(-?\d+) (-?\d+)/g,(_,u,w)=>`${+u+a} ${+w+b}`)+'|'+k;
+ return[[P('M-12 0L-18 -16L-4 -5Z','a'),P('M12 0L18 -16L4 -5Z','a')],[P('M0 0C-2 -12 4 -20 16 -20C16 -8 10 -2 0 0Z','b'),P('M0 0L10 -12','t')],[P('M-6 -2L-2 -18L4 -2Z','a'),P('M2 -2L12 -12L10 2Z','b')],[`*${P('M-8 -2C-14 -12 -2 -14 0 -24C10 -14 14 -8 8 -2Z','a')}`]][v].concat(g>2?[P('M-14 -26a14 4 0 1 0 28 0a14 4 0 1 0 -28 0Z','g')]:[])};
+const CONSTELA=[];
+NOVAS2.forEach((linha,k)=>{const[tp,ns]=linha.split('|'),nomes=ns.split(','),corpo=CORPOS[k%10],v=Math.floor(k/10);
+ const[p,p2,p3,o,m,topo,onde]=corpo;
+ nomes.forEach((n,e)=>{const id=`zx${k}_${e}`;
+  const partes=[[...p,...(e?enfeite(v,topo,e+1):[])],...(e>0?[p2]:[]),...(e>1?[p3]:[])];
+  const cor=misturaCor(T[tp][1],[0,-.18,.14,-.08][v]);
+  const raro=k%13===7&&e===2?'l':e===0?(k%9===4?'r':'c'):'r';
+  prop(id,n,tp,{parts:partes,o,cor,k:[misturaCor(T[tp][1],.55),misturaCor(T[tp][1],-.35)],m,st:e+1,nova:{onde,k}},raro);
+  if(e<2)EVO2[id]={para:`zx${k}_${e+1}`,como:(k%7===3)?'joia':'nivel',v:(k%7===3)?0:[[12,26],[16,32],[10,24],[18,34]][v][e]};
+  CONSTELA.push(id)})});
+for(const id of CONSTELA)GERACOES[2].S[id]=S2[id];
+const fichaX=ficha;
+ficha=function(id){
+ const d=DEF2[id];if(!d?.nova)return fichaX(id);const g=golpeDe(id);
+ return{jeito:temperos[num(id)%10].toLowerCase(),historia:`${S[id][0]} vive ${d.nova.onde} e ${habitos[num(id)%10]}. Faz parte da coleção Constelação.`,hab:`Toque Estelar · ${g.nome} (${TXT[g.ef]})`,...atr(id)};
+};
+/* Ponlondex numerada, com salto de página */
+const numeroDex=id=>'#'+String(Object.keys(S).indexOf(id)+1).padStart(3,'0');
+const POR_PAGINA=12;
+dex=function(){
+ const todos=Object.keys(S),ids=todos.filter(i=>!filtro||S[i][1]===filtro||S[i][2]===filtro),max=Math.max(1,Math.ceil(ids.length/POR_PAGINA));pag=lim(pag,0,max-1);
+ const sabe=i=>podeTudo()||tenho(i)||J.vistos[i];
+ abre(`<button id="v">Voltar</button><h2>Ponlondex</h2><p>Geração ${GER} · Vistos: ${todos.filter(i=>J.vistos[i]||tenho(i)).length}/${todos.length}</p>
+ ${podeTudo()?'<b>Todos desbloqueados ★</b> ':''}<select id="ft" aria-label="Filtrar por tipo" style="padding:9px"><option value="">Todos os tipos</option>${Object.keys(T).map(k=>`<option value="${k}" ${k===filtro?'selected':''}>${T[k][0]}</option>`).join('')}</select> <select id="pg" aria-label="Ir para a página">${Array.from({length:max},(_,n)=>`<option value="${n}" ${n===pag?'selected':''}>Página ${n+1}</option>`).join('')}</select>
+ <div class="g" style="margin-top:8px">${ids.slice(pag*POR_PAGINA,(pag+1)*POR_PAGINA).map(i=>sabe(i)?`<button class="card" data-f="${i}"><small>${numeroDex(i)}</small>${card(i,tenho(i)?'<small>No time ✓</small>':'')}</button>`:`<button class="card" disabled><small>${numeroDex(i)}</small><b style="font-size:40px">?</b><small>Ainda não visto</small></button>`).join('')}</div>
+ <p>Página ${pag+1} de ${max}</p><div class="g"><button id="an">◀ Anterior</button><button id="px">Próxima ▶</button></div>`);
+ $('v').onclick=menu;$('ft').onchange=e=>{filtro=e.target.value;pag=0;dex()};$('pg').onchange=e=>{pag=+e.target.value;dex()};
+ $('an').onclick=()=>{pag--;dex()};$('px').onclick=()=>{pag++;dex()};
+ $('janela').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>detalhe(b.dataset.f));
+};
+/* ===== minimapa e mapa do mundo (desenhado a partir do mapa real) ===== */
+let mapaBase_=null,mapaChave='';
+const ehGinasio=c=>c.t==='ginasio'||c.t==='fogo'||!!GIN[c.t];
+const nomeGin=c=>c.t==='ginasio'?'Terra':c.t==='fogo'?'Fogo':GIN[c.t].nome;
+const corGin=c=>TC[c.t][0];
+const venceuGin=c=>c.t==='ginasio'?!!J.insignia:c.t==='fogo'?!!J.fogo:!!J.ins?.[c.t];
+const conhecido=c=>venceuGin(c)||!!J.gimVistos?.[c.t];
+function descobre(){
+ const i=wp.x/C,j=wp.y/C;
+ for(const c of casas)if(ehGinasio(c)&&!J.gimVistos?.[c.t]&&Math.hypot(c.i+c.w/2-i,c.j+c.h/2-j)<8){(J.gimVistos??={})[c.t]=1;salva();msg(`Ginásio ${nomeGin(c)} marcado no mapa!`)}
+}
+function corTile(i,j){
+ const k=mapa[j][i],g=regiaoEm(i,j);
+ if(k==='W')return'#3d9be9';
+ if(k==='P'||k==='D')return'#e3c98f';
+ if(k==='H'){const c=casas.find(c=>i>=c.i&&i<c.i+c.w&&j>=c.j&&j<c.j+c.h);return c?.t==='sino'&&!J.sino?'#6b6f7c':'#8a4f32'}
+ if(k==='T'||k==='F')return g?g.arv[0]:'#1f6b3a';
+ if(k==='g')return g?g.mato:'#2f8f46';
+ if(k==='s')return'#edd28a';
+ if(k==='n')return'#eef6ff';
+ return g?g.chao[0]:'#77c95f';
+}
+function fundoMapa(){
+ const chave=GER+':'+(J.sino?1:0)+':'+casas.length+':'+mapa[10].join('').length+':'+CIDADES[0]?.n;
+ if(mapaBase_&&chave===mapaChave)return mapaBase_;
+ const c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){g.fillStyle=corTile(i,j);g.fillRect(i,j,1,1)}
+ mapaChave=chave;return mapaBase_=c;
+}
+// desenha a janela [i0,j0,n x m blocos] do mundo em (px,py) com "z" pontos por bloco
+function pintaMapa(g,px,py,i0,j0,n,m,z,nomes){
+ g.save();g.beginPath();g.rect(px,py,n*z,m*z);g.clip();g.fillStyle='#171322';g.fillRect(px,py,n*z,m*z);
+ g.imageSmoothingEnabled=false;g.drawImage(fundoMapa(),i0,j0,n,m,px,py,n*z,m*z);
+ const X=i=>px+(i-i0)*z,Y=j=>py+(j-j0)*z;
+ const ponto=(a,b,r,cor,borda='#fff')=>{g.beginPath();g.arc(a,b,r,0,7);g.fillStyle=cor;g.fill();g.lineWidth=1.5;g.strokeStyle=borda;g.stroke()};
+ g.textAlign='center';
+ for(const v of CIDADES){const a=X(v.x+1),b=Y(v.y);g.fillStyle='#fff';g.fillRect(a-3,b-2,6,5);g.fillStyle='#c4202f';g.beginPath();g.moveTo(a-5,b-2);g.lineTo(a,b-6);g.lineTo(a+5,b-2);g.fill()
+  if(nomes){g.font='bold 9px system-ui';g.lineWidth=3;g.strokeStyle='#1b1a2e';const txt=J.visit?.[v.n]?v.n:'?';g.strokeText(txt,a,b+14);g.fillStyle='#fff';g.fillText(txt,a,b+14)}}
+ if(nomes){g.font='italic 9px system-ui';for(const r of REG){const a=X(r.r[0]+r.r[2]/2),b=Y(r.r[1]+r.r[3]/2);g.lineWidth=3;g.strokeStyle='rgba(27,26,46,.8)';g.strokeText(r.n,a,b);g.fillStyle='#ffe9a8';g.fillText(r.n,a,b)}}
+ for(const c of casas){
+  if(ehGinasio(c)&&conhecido(c)){const a=X(c.i+c.w/2),b=Y(c.j+c.h/2);ponto(a,b,Math.max(4,z*1.2),corGin(c),venceuGin(c)?'#ffe66d':'#fff');g.fillStyle='#fff';g.font='bold 8px system-ui';g.fillText(venceuGin(c)?'★':'G',a,b+3)}
+  if(c.t==='sino'&&J.sino){g.fillStyle='#ffd23f';g.font='12px system-ui';g.fillText('♪',X(c.i+1.5),Y(c.j+2))}}
+ for(const n of npcs)if(n.id==='festa')ponto(X(n.i+.5),Y(n.j+.5),3.5,'#ffd23f');
+ for(const p of Object.values(outros))if(!p.d||p.d===1000||p.d===2000)ponto(X(p.x/C),Y(p.y/C),3,'#4fb0ff');
+ const a=X(wp.x/C),b=Y(wp.y/C),ang=hx||dy_?Math.atan2(dy_,hx):olha<0?Math.PI:0;
+ ponto(a,b,4,'#ff2f4f');g.save();g.translate(a,b);g.rotate(ang);g.fillStyle='#fff';g.beginPath();g.moveTo(9,0);g.lineTo(4,-3);g.lineTo(4,3);g.fill();g.restore();
+ g.restore();g.textAlign='left';
+}
+const MINI={x:250,y:32,l:104};
+const janelaEm=(c,v,max)=>lim(c-v/2,0,max-v);
+function desenhaMini(){
+ const n=32,z=(MINI.l-4)/n;
+ x.fillStyle='rgba(29,33,64,.9)';x.fillRect(MINI.x,MINI.y,MINI.l,MINI.l);
+ pintaMapa(x,MINI.x+2,MINI.y+2,janelaEm(wp.x/C,n,W),janelaEm(wp.y/C,n,H),n,n,z,false);
+ x.fillStyle='#fff';x.font='bold 9px system-ui';x.fillText('⤢',MINI.x+MINI.l-11,MINI.y+MINI.l-5);
+}
+const mundoMini=mundo;
+mundo=function(){
+ mundoMini();
+ if(J&&modo==='mundo'&&!dentro){descobre();if(!dialogo)desenhaMini()}
+};
+let mapaZoom=0;
+function mapaGrande(){
+ if(!J||B)return;
+ abre(`<button id="v">Fechar</button> <button id="zm">${mapaZoom?'Ver o mundo todo':'Aproximar'}</button><h2>Mapa</h2><canvas id="mg" width="416" height="400" style="width:100%;display:block;background:#171322"></canvas><p><small>🔴 você · 🔵 outros jogadores · G ginásio descoberto · ★ vencido · 🏠 cidades</small></p>`);
+ $('v').onclick=fecha;$('zm').onclick=()=>{mapaZoom=1-mapaZoom;mapaGrande()};
+ const cv_=$('mg'),g=cv_.getContext('2d');
+ const passo_=()=>{if(!cv_.isConnected||$('janela').hidden)return;
+  if(mapaZoom){const n=52,m=50;pintaMapa(g,0,0,janelaEm(wp.x/C,n,W),janelaEm(wp.y/C,m,H),n,m,8,true)}else pintaMapa(g,0,0,0,0,W,H,4,true);
+  setTimeout(passo_,250)};
+ passo_();
+}
+cv.addEventListener('pointerdown',e=>{
+ if(modo!=='mundo'||!J||dentro||dialogo)return;
+ const r=cv.getBoundingClientRect(),a=(e.clientX-r.left)*360/r.width,b=(e.clientY-r.top)*400/r.height;
+ if(a>=MINI.x&&a<=MINI.x+MINI.l&&b>=MINI.y&&b<=MINI.y+MINI.l){e.preventDefault();mapaGrande()}
+});
+/* ===== evolução universal: joia do tipo + nível (cada linha tem o seu) ===== */
+// joia -> [nome, cor, símbolo]; o formato da lapidação varia por joia
+const SIMB={agua:'💧',fogo:'🔥',raio:'⚡',planta:'🌿',normal:'⭐',metal:'⚙',veloz:'💨',lutador:'👊',gelo:'❄',veneno:'☠',voador:'🪶',terra:'⛰',dragao:'🐲',psiquico:'🔮',fantasma:'👻',fada:'✨',sombrio:'🌙',inseto:'🐞',luz:'☀',pedra:'🪨'};
+const JOIAS={};
+for(const k of Object.keys(SIMB))JOIAS[k]=k==='pedra'?['Pedra','#9a938a']:[T[k][0],T[k][1]];
+const CORTES=['M20 2L36 14L30 34H10L4 14Z','M20 2L34 10V28L20 38L6 28V10Z','M12 3H28L37 13V27L28 37H12L3 27V13Z','M20 2C32 14 36 22 34 28C30 40 10 40 6 28C4 22 8 14 20 2Z','M20 3L38 20L20 37L2 20Z','M20 2a18 18 0 1 0 .1 0Z'];
+const joiaSVG=(k,n=30)=>{const[,cor]=JOIAS[k],d=CORTES[Object.keys(SIMB).indexOf(k)%CORTES.length];
+ return`<svg viewBox="0 0 40 40" width="${n}" height="${n}" style="vertical-align:middle" aria-hidden="true"><path d="${d}" fill="${cor}" stroke="#fff" stroke-width="2"/><path d="${d}" fill="#fff" opacity=".35" transform="translate(8 6) scale(.6)"/><text x="20" y="26" font-size="15" text-anchor="middle">${SIMB[k]}</text></svg>`};
+const tem=k=>J.ping?.[k]||0;
+const joiaDe=id=>rocha(id)?'pedra':S[id][1];
+// requisito de qualquer criatura: {joia, nv (0 = só a joia), para}
+function requisito(id){
+ if(!Object.hasOwn(S,id))return null;
+ if(inicial2.includes(id))return{joia:S[id][1],nv:10,para:id+'2'};
+ if(id.startsWith('q_')){const{k,i}=infoQ(id),e=EVO[i];return e?{joia:joiaDe(id),nv:e[1]==='nivel'?e[2]:0,para:`q_${k}_${e[0]}`}:null}
+ const e=EVO2[id];return e?{joia:joiaDe(id),nv:e.como==='nivel'?e.v:0,para:e.para}:null;
+}
+const textoReq=r=>`Joia de ${JOIAS[r.joia][0]}${r.nv?` + nível ${r.nv}`:' (sem nível mínimo)'}`;
+const prontaPara=m=>{const r=requisito(m.id);return r&&m.nv>=r.nv&&tem(r.joia)>0?r:null};
+// nada evolui sozinho: o jogador decide, com a joia na mão
+evolui=function(m,comJoia){
+ const r=requisito(m.id);if(!comJoia||!r||m.nv<r.nv)return'';
+ const antes=S[m.id][0];m.id=r.para;m.hp=maxhp(m);J.vistos[m.id]=1;return` ${antes} evoluiu para ${S[m.id][0]}!`;
+};
+function evoluir(i){
+ const m=J.time[i],r=m&&requisito(m.id);if(!r)return'';
+ if(m.nv<r.nv)return`${S[m.id][0]} precisa chegar ao nível ${r.nv}. A joia fica guardada.`;
+ if(!tem(r.joia))return`Falta a joia de ${JOIAS[r.joia][0]}. Compre na loja ou procure em baús e batalhas.`;
+ J.ping[r.joia]--;const t_=evolui(m,true);salva();tom(523,.15);tom(784,.25,'triangle',.12);return t_.trim();
+}
+const venceuE=venceu;
+venceu=function(){
+ const i=J.at,m=J.time[i],antes=m.nv,rochoso=B&&!B.fila&&rocha(B.ini.id);
+ venceuE();
+ if(rochoso&&Math.random()<.35){J.ping.pedra=tem('pedra')+1;msg($('msg').textContent+' Ganhou uma joia de Pedra!');salva()}
+ const r=requisito(m.id);if(r&&m.nv>antes&&antes<r.nv&&m.nv>=r.nv)msg($('msg').textContent+` ${S[m.id][0]} já pode evoluir: ${textoReq(r)}.`);
+};
+/* quem já jogava ganha uma joia para cada linha que está no time (uma única vez) */
+function kitJoias(){
+ if(!J||J.kitJoias)return;J.kitJoias=1;J.ping??={};
+ for(const k of new Set(J.time.map(m=>requisito(m.id)?.joia).filter(Boolean)))J.ping[k]=Math.max(1,J.ping[k]||0);
+}
+time=function(){
+ abre(`<button id="v">Voltar</button><h2>Meu time (${J.time.length})</h2><div class="g">${J.time.map((m,i)=>{const r=requisito(m.id);return`<div class="card">${card(m.id,`<small>Nv ${m.nv} · ${Math.max(0,m.hp)}/${maxhp(m)}</small><button data-a="${i}">${i===J.at?'Em campo ✓':'Usar'}</button><button data-f="${i}">Informações</button>${m.id==='normi'?`<button data-e="${i}">Evoluir</button>`:''}${r?`<small>${joiaSVG(r.joia,22)} ${textoReq(r)} · tem ${tem(r.joia)}</small><button data-x="${i}" ${prontaPara(m)?'style="border-color:#ffe66d"':''}>${prontaPara(m)?'✨ Evoluir agora':'Evoluir'}</button>`:''}`)}</div>`}).join('')}</div>`);
+ $('v').onclick=fecha;
+ const cada_=(a,f)=>$('janela').querySelectorAll(`[data-${a}]`).forEach(b=>b.onclick=()=>f(+b.dataset[a]));
+ cada_('a',i=>{J.at=i;salva();time()});cada_('x',i=>{const s=evoluir(i);time();msg(s)});cada_('e',joias);cada_('f',i=>{detalhe(J.time[i].id);$('v').onclick=time});
+};
+joias=function(i){
+ const lista=Object.keys(evo).filter(p=>tem(p));
+ abre(`<button id="v">Voltar</button><h2>Evoluir o Normi</h2><p>Cada joia leva o Normi para uma forma. Não há nível mínimo.</p>${lista.length?'<div class="g">'+lista.map(p=>`<button class="card" data-p="${p}">${card('e_'+p,`<small>${joiaSVG(p,22)} tem ${tem(p)}</small>`)}</button>`).join('')+'</div>':'<p>Você não tem joias. Procure baús, vença batalhas ou compre na loja.</p>'}`);
+ $('v').onclick=time;
+ $('janela').querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{const p=b.dataset.p,m=J.time[i];if(!tem(p)||m.id!=='normi')return;J.ping[p]--;m.id='e_'+p;m.hp=maxhp(m);J.vistos[m.id]=1;salva();time();msg(`Normi evoluiu para ${S[m.id][0]}!`)});
+};
+const listaJoias=()=>Object.keys(JOIAS).filter(k=>tem(k)).map(k=>`<p>${joiaSVG(k)} Joia de ${JOIAS[k][0]} <b>×${tem(k)}</b></p>`).join('')||'<p>Nenhuma</p>';
+const inventarioE=inventario;
+inventario=function(){
+ const guarda=J.ping;J.ping={};try{inventarioE()}finally{J.ping=guarda}
+ const h=[...$('janela').querySelectorAll('h3')].find(e=>e.textContent==='Joias');
+ if(h){h.nextElementSibling.remove();h.insertAdjacentHTML('afterend',listaJoias())}
+};
+const lojaE=loja;
+loja=function(){
+ lojaE();
+ const h=[...$('janela').querySelectorAll('h3')].find(e=>e.textContent.startsWith('Joias'));if(!h)return;
+ h.nextElementSibling.remove();
+ h.insertAdjacentHTML('afterend',`<div class="g">${Object.keys(JOIAS).map(p=>`<button data-j="${p}">${joiaSVG(p,24)} ${JOIAS[p][0]} (${tem(p)})</button>`).join('')}</div>`);
+ $('janela').querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{if(J.moedas<120)return msg('Moedas insuficientes. Vença batalhas para ganhar mais.');J.moedas-=120;J.ping[b.dataset.j]=tem(b.dataset.j)+1;salva();const s=$('janela').scrollTop;loja();$('janela').scrollTop=s;msg('Compra feita!')});
+};
+const fichaE=ficha;
+ficha=function(id){const f=fichaE(id);return{...f,historia:f.historia.replace(/\s*(Evolui|Forma final)[^.]*\./g,'')}};
+const detalheE=detalhe;
+detalhe=function(id){
+ detalheE(id);const r=requisito(id);
+ const txt=id==='normi'?'Evolui com qualquer joia (sem nível mínimo); a joia escolhe a forma.':r?`${joiaSVG(r.joia)} ${textoReq(r)} → ${J.vistos[r.para]||tenho(r.para)||podeTudo()?S[r.para][0]:'???'}`:'Não evolui mais.';
+ $('janela').insertAdjacentHTML('beforeend',`<p><b>Evolução:</b> ${txt}</p>`);
+};
+/* ===== calendário automático de comemorações (datas do Brasil) ===== */
+let agora=()=>new Date();
+const dia=(a,m,d)=>new Date(a,m-1,d);
+const soma_d=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+function pascoa(a){const g=a%19,c=Math.floor(a/100),h=(c-Math.floor(c/4)-Math.floor((8*c+13)/25)+19*g+15)%30,i=h-Math.floor(h/28)*(1-Math.floor(29/(h+1))*Math.floor((21-g)/11)),j=(a+Math.floor(a/4)+i+2-c+Math.floor(c/4))%7,l=i-j,m=3+Math.floor((l+40)/44);return dia(a,m,l+28-31*Math.floor(m/4))}
+const domingo=(a,m,n)=>{const d=dia(a,m,1);return dia(a,m,1+(7-d.getDay())%7+7*(n-1))};
+/* Nova comemoração: acrescente uma linha. datas(ano) devolve [início, fim] (inclusive).
+   ponlon: [nome, tipo, enfeite]; musica: semitons; some da natureza quando o evento acaba. */
+const EVENTOS=[
+ {id:'anonovo',nome:'Ano-Novo',icone:'🎆',datas:a=>[dia(a,12,31),dia(a+1,1,6)],cor:'#ffe66d',decor:'fogos',item:'Taça Cintilante',coleta:'estrelas da sorte',simbolo:'✨',ponlon:['Foguetim','luz','estrela'],musica:[0,4,7,12,7,4,9,12]},
+ {id:'carnaval',nome:'Carnaval',icone:'🎭',datas:a=>{const p=pascoa(a);return[soma_d(p,-50),soma_d(p,-46)]},cor:'#ff6ad5',decor:'confete',item:'Máscara Dourada',coleta:'serpentinas',simbolo:'🎊',ponlon:['Folialim','fada','mascara'],musica:[0,0,3,5,7,7,5,3]},
+ {id:'pascoa',nome:'Páscoa',icone:'🐰',datas:a=>[soma_d(pascoa(a),-7),soma_d(pascoa(a),1)],cor:'#c9a2ff',decor:'ovos',item:'Cesta Pintada',coleta:'ovos coloridos',simbolo:'🥚',ponlon:['Coelhoco','normal','orelhas'],musica:[0,2,4,7,4,2,0,4]},
+ {id:'maes',nome:'Dia das Mães',icone:'💐',datas:a=>[soma_d(domingo(a,5,2),-6),domingo(a,5,2)],cor:'#ff9ac2',decor:'petalas',item:'Broche de Flor',coleta:'flores',simbolo:'🌷',ponlon:['Floracinho','planta','flor'],musica:[0,4,5,7,9,7,5,4]},
+ {id:'junina',nome:'Festa Junina',icone:'🔥',datas:a=>[dia(a,6,1),dia(a,6,30)],cor:'#ffb02e',decor:'bandeirinhas',item:'Lanterna de Arraiá',coleta:'espigas de milho',simbolo:'🌽',ponlon:['Quentito','fogo','chapeu'],musica:[0,4,7,4,0,5,9,5]},
+ {id:'pais',nome:'Dia dos Pais',icone:'👔',datas:a=>[soma_d(domingo(a,8,2),-6),domingo(a,8,2)],cor:'#5fb0ff',decor:'pipas',item:'Bússola de Família',coleta:'pipas',simbolo:'🪁',ponlon:['Pipalto','voador','chapeu'],musica:[0,3,7,10,7,3,5,7]},
+ {id:'independencia',nome:'Independência',icone:'🇧🇷',datas:a=>[dia(a,9,1),dia(a,9,7)],cor:'#4fd66a',decor:'bandeirinhas',item:'Fita Verde e Amarela',coleta:'fitas',simbolo:'🎗',ponlon:['Aurivérd','veloz','estrela'],musica:[0,0,5,5,7,7,9,5]},
+ {id:'criancas',nome:'Dia das Crianças',icone:'🎈',datas:a=>[dia(a,10,5),dia(a,10,13)],cor:'#4fd6e8',decor:'baloes',item:'Pião Mágico',coleta:'brinquedos',simbolo:'🧸',ponlon:['Balonito','psiquico','balao'],musica:[0,4,7,12,11,7,9,7]},
+ {id:'halloween',nome:'Halloween',icone:'🎃',datas:a=>[dia(a,10,24),dia(a,11,1)],cor:'#ff7a1a',decor:'morcegos',item:'Abóbora Lanterna',coleta:'doces',simbolo:'🍬',ponlon:['Aboborim','fantasma','abobora'],musica:[0,1,0,-3,0,1,6,5]},
+ {id:'natal',nome:'Natal',icone:'🎄',datas:a=>[dia(a,12,1),dia(a,12,30)],cor:'#ff4f5e',decor:'neve',item:'Estrela do Pinheiro',coleta:'enfeites',simbolo:'🎁',ponlon:['Pinheirim','gelo','pinheiro'],musica:[4,4,4,4,4,4,4,7]}];
+const idEv=(e,g=GER)=>(g===1?'ev_':'zev_')+e.id;
+const ehEv=id=>/^z?ev_/.test(id);
+const meiaNoite=d=>dia(d.getFullYear(),d.getMonth()+1,d.getDate());
+// ocorrências de um ano anterior até o seguinte, em ordem (o primeiro que começa depois manda na sobreposição)
+function ocorrencias(hoje){const a=hoje.getFullYear();return[a-1,a,a+1].flatMap(n=>EVENTOS.map(e=>{const[i,f]=e.datas(n);return{e,i,f,chave:e.id+'-'+i.getFullYear()}})).sort((p,q)=>p.i-q.i)}
+const ativoEm=d=>{const h=meiaNoite(d);return ocorrencias(h).filter(o=>h>=o.i&&h<=o.f).at(-1)||null};
+const proximos=(d,n=4)=>ocorrencias(meiaNoite(d)).filter(o=>o.i>meiaNoite(d)).slice(0,n);
+const dm=d=>d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric'});
+
+/* ---------- Ponlons de evento (só aparecem na natureza durante a festa) ---------- */
+for(const g of[1,2])for(const e of EVENTOS){const id=idEv(e,g),v=[e.ponlon[0],e.ponlon[1]];GERACOES[g].S[id]=v;RARIDADE[id]='l';if(g===GER)S[id]=v}
+for(const e of EVENTOS)S2[idEv(e,2)]=[e.ponlon[0],e.ponlon[1]];
+function desenhaEv(c,id,px,py,r,f,branco){
+ const e=EVENTOS.find(e=>id.endsWith('ev_'+e.id)),ac=e.ponlon[2],s=r/40,cor=branco?'#fff':misturaCor(e.cor,ac==='pinheiro'?0:-.05);
+ const P=(d,k,l=1)=>{c.fillStyle=branco?'#fff':k;c.fill(pt(d));if(l)c.stroke(pt(d))};
+ c.save();c.translate(px,py);c.scale(f*s,s);c.lineJoin='round';c.lineWidth=2.6;c.strokeStyle='#1b1a2e';
+ P(E2(0,48,28,5),'rgba(0,0,0,.2)',0);c.translate(0,-Math.abs(Math.sin(t/11))*5);
+ if(ac==='pinheiro')P('M0-46L22-14H12L32 16H18L36 42H-36L-18 16H-32L-12-14H-22Z','#2f9a55');
+ else{P('M-28 14C-28-26 28-26 28 14C28 50-28 50-28 14Z',cor);P(E2(0,28,14,12),branco?'#fff':misturaCor(e.cor,.6))}
+ P(E2(-14,46,9,4),'#4a3a5a');P(E2(14,46,9,4),'#4a3a5a');
+ for(const a of[-9,9]){P(O(a,4,6),'#fff');P(O(a,5,3),'#1b1a2e',0)}
+ P('M-6 16Q0 22 6 16Z','#b4324a');
+ if(ac==='estrela')P('M0-46L5-33L19-33L8-25L12-12L0-20L-12-12L-8-25L-19-33L-5-33Z','#ffe66d');
+ if(ac==='orelhas'){P(E2(-13,-32,7,18),cor);P(E2(13,-32,7,18),cor);P(E2(-13,-32,3,11),'#ffabd6',0);P(E2(13,-32,3,11),'#ffabd6',0)}
+ if(ac==='mascara'){P('M-22-2C-12-10-4-4 0-2C4-4 12-10 22-2C18 12 6 12 0 4C-6 12-18 12-22-2Z','rgba(255,210,63,.55)');P('M-16-12L-28-34L-8-18ZM16-12L28-34L8-18Z','#4fd6e8')}
+ if(ac==='flor'){for(let n=0;n<5;n++){const a=n*1.256+t/60;P(O(Math.cos(a)*9,-24+Math.sin(a)*9,6),'#ff9ac2')}P(O(0,-24,5),'#ffe66d')}
+ if(ac==='chapeu'){P('M-30-12L30-12L20-20L12-34H-12L-20-20Z','#d9a066');P('M-14-22H14V-17H-14Z','#d9334a',0)}
+ if(ac==='balao'){c.beginPath();c.moveTo(18,0);c.quadraticCurveTo(34,-14,28,-30);c.stroke();P(E2(28,-40,11,13),'#ff4f6d')}
+ if(ac==='abobora'){P('M-24-14C-20-28 20-28 24-14Z','#ff7a1a');P('M-3-26L0-36L7-32L4-26Z','#2f9a55')}
+ if(ac==='pinheiro'){P('M0-58L4-48L14-48L6-42L9-32L0-38L-9-32L-6-42L-14-48L-4-48Z','#ffe66d');for(const[a,b,k]of[[-14,-6,'#ff4f5e'],[16,8,'#ffd23f'],[-20,30,'#4fb0ff'],[18,32,'#ff4f5e']])P(O(a,b,4),(t+a*7)%40<20?k:'#fff')}
+ c.restore();
+}
+const bichoV=bicho;bicho=function(c,id,px,py,r,f=1,branco){ehEv(id)?desenhaEv(c,id,px,py,r,f,branco):bichoV(c,id,px,py,r,f,branco)};
+const forteV=forte;forte=id=>ehEv(id)||forteV(id);
+const atrV=atr;atr=id=>ehEv(id)?{atq:104,def:102,vel:68}:atrV(id);
+const golpeV=golpeDe;golpeDe=function(id){if(!ehEv(id))return golpeV(id);const tp=S[id][1],[ef]=EFT[tp];return{nome:'Festa '+EFT[tp][1],ef,tp}};
+const fichaV=ficha;ficha=function(id){if(!ehEv(id))return fichaV(id);const e=EVENTOS.find(e=>id.endsWith('ev_'+e.id)),g=golpeDe(id);return{jeito:'festeiro',historia:`${S[id][0]} só aparece na natureza durante a festa de ${e.nome}. Quem captura fica com ele para sempre.`,hab:`Alegria · ${g.nome} (${TXT[g.ef]})`,...atr(id)}};
+
+/* ---------- missão, itens e área do evento ---------- */
+let EV=null,enfeites=[],evGer=0;
+const progresso=()=>{J.ev??={};return J.ev[EV.chave]??={col:[],fase:0}};
+const QUANTOS=8;
+function alcancaveis(){
+ const v=new Map([['11,34',0]]),q=[[11,34]],livres=[];
+ while(q.length){const[a,b]=q.shift(),d=v.get(a+','+b);if(d>26)continue;
+  for(const[c,e]of[[a+1,b],[a-1,b],[a,b+1],[a,b-1]]){const k=mapa[e]?.[c];if(!v.has(c+','+e)&&k&&!'TWHD'.includes(k)){v.set(c+','+e,d+1);q.push([c,e]);if(d>3&&'.Pgsn'.includes(k))livres.push([c,e])}}}
+ return livres;
+}
+function montaArea(){
+ const livres=alcancaveis();let s=soma1(EV.chave);const r=n=>(s=(s*75+74)%65537)%n;
+ enfeites=[];const usados=new Set();
+ while(enfeites.length<QUANTOS&&usados.size<livres.length){const n=r(livres.length);if(usados.has(n))continue;usados.add(n);const[i,j]=livres[n];if(!npcs.some(p=>p.i===i&&p.j===j)&&!baus.some(p=>p.i===i&&p.j===j))enfeites.push({i,j})}
+}
+function poeFesteiro(){
+ const n=npcs.findIndex(n=>n.id==='festa');if(n>=0)npcs.splice(n,1);
+ if(!EV)return;
+ const vaga=alcancaveis().find(([i,j])=>Math.abs(i-11)+Math.abs(j-34)>=4&&!npcs.some(p=>Math.abs(p.i-i)<2&&Math.abs(p.j-j)<2)&&!baus.some(p=>p.i===i&&p.j===j));
+ if(vaga)npcs.push({id:'festa',nome:`Festeira Lia (${EV.e.nome})`,i:vaga[0],j:vaga[1],cor:EV.e.cor,pede:`Junte ${QUANTOS} ${EV.e.coleta} espalhados por aqui.`,val:()=>J.ev?.[EV?.chave]?.col.length||0,meta:QUANTOS,moedas:0});
+}
+function desafioEvento(){const e=EV.e;proximo=idEv(e);batalha();if(B){B.ini.nv=Math.max(8,Math.min(30,J.time[J.at].nv));B.ini.hp=maxhp(B.ini);msg(`${e.icone} Desafio da festa: ${S[B.ini.id][0]}! Capture-o com um quadrado.`)}}
+const conversaV=conversa;
+conversa=function(n){
+ if(n.id!=='festa')return conversaV(n);if(!EV)return;
+ const e=EV.e,p=progresso(),id=idEv(e);
+ J.missoes.festa={base:0,ok:p.fase>0,ev:EV.chave};
+ if(!p.fase&&p.col.length<QUANTOS)return fala(n.nome,[`Feliz ${e.nome}! Perdi os ${e.coleta} da praça.`,`Passe por cima deles para juntar: ${p.col.length} de ${QUANTOS}. Eles aparecem no mapa.`]);
+ if(!p.fase){p.fase=1;J.moedas+=300;J.quads.ouro+=2;const k=S[id][1];J.ping[k]=(J.ping[k]||0)+1;(J.itens??={})[EV.chave]=e.item;J.missoes.festa.ok=true;salva();
+  return fala(n.nome,['Você achou todos!',`Leve: ${e.item}, 300 moedas, 2 quadrados Ouro e uma joia de ${T[k][0]}.`,'Agora o desafio da festa...'],desafioEvento)}
+ if(!J.time.some(m=>m.id===id))return fala(n.nome,[`${S[id][0]} ainda quer brincar com você!`],desafioEvento);
+ fala(n.nome,[`Aproveite a festa! ${e.nome} vai até ${dm(EV.f)}.`]);
+};
+const selvagemV=selvagem;
+selvagem=function(){
+ if(proximo)return selvagemV();
+ if(EV&&!nadando&&Math.random()<.06){msg(`${EV.e.icone} Um Ponlon da festa apareceu!`);return idEv(EV.e)}
+ return selvagemV();
+};
+/* ---------- decoração ---------- */
+function decora(){
+ const e=EV.e;x.save();
+ if(e.decor==='bandeirinhas'){const cores=e.id==='junina'?['#ff4f5e','#ffd23f','#4fb0ff','#4fd66a']:['#2f9a55','#ffd23f'];x.strokeStyle='#fff';x.lineWidth=1;x.beginPath();x.moveTo(0,31);x.quadraticCurveTo(125,46,250,31);x.stroke();for(let n=0;n<13;n++){const a=n*19+4,b=31+Math.sin(n/12*Math.PI)*7;x.fillStyle=cores[n%cores.length];x.beginPath();x.moveTo(a,b);x.lineTo(a+13,b);x.lineTo(a+6.5,b+14);x.fill()}}
+ const s={neve:['❄',.7],confete:['■',1.3],ovos:['🥚',.4],petalas:['🌸',.6],pipas:['🪁',.3],baloes:['🎈',-.6],morcegos:['🦇',.5],fogos:['✺',0]}[e.decor];
+ if(s){x.font='11px system-ui';for(let n=0;n<18;n++){
+  if(e.decor==='fogos'){const f=(t+n*31)%120;if(n%3||f>50)continue;const a=(n*97)%340+10,b=40+(n*53)%180;x.fillStyle=['#ffe66d','#ff6ad5','#4fd6e8'][n%9/3|0];for(let k=0;k<10;k++){x.globalAlpha=1-f/50;x.fillRect(a+Math.cos(k*.628)*f*.7,b+Math.sin(k*.628)*f*.7,3,3)}continue}
+  const v=s[1]*(1+n%3*.3),a=(n*83+Math.sin(t/30+n)*14+400)%360,b=((n*67+t*v)%400+400)%400;x.globalAlpha=.85;x.fillStyle=e.decor==='neve'?'#fff':['#ff4f5e','#ffd23f','#4fb0ff','#4fd66a','#ff6ad5'][n%5];x.fillText(s[0],a,b)}}
+ x.restore();
+}
+function areaEvento(){
+ const cx=lim(wp.x-180,0,W*C-360),cy=lim(wp.y-200,0,H*C-400),p=progresso();
+ enfeites.forEach((o,n)=>{if(p.col.includes(n)||p.fase)return;const a=o.i*C+15-cx,b=o.j*C+15-cy+Math.sin(t/10+n)*3;
+  if(a>-20&&a<380&&b>-20&&b<420){x.fillStyle='rgba(255,255,255,.55)';x.beginPath();x.arc(a,b,13,0,7);x.fill();x.font='17px system-ui';x.textAlign='center';x.fillText(EV.e.simbolo,a,b+6);x.textAlign='left'}
+  if(!voando&&Math.hypot(o.i*C+15-wp.x,o.j*C+15-wp.y)<22){p.col.push(n);tom(880,.12);tom(1175,.18,'triangle',.08);salva();msg(`${EV.e.simbolo} ${p.col.length}/${QUANTOS}${p.col.length===QUANTOS?' — volte à Festeira Lia!':''}`)}});
+}
+const mundoV=mundo;
+mundo=function(){
+ mundoV();
+ if(EV&&J&&modo==='mundo'&&!dentro&&!nadando){areaEvento();decora();if(!dialogo)desenhaMini()}
+};
+/* ---------- música e efeitos ---------- */
+let musica=(()=>{try{return localStorage.getItem('ponlons_musica')!=='0'}catch(e){return true}})(),nota=0,tocou=false;
+addEventListener('pointerdown',()=>tocou=true,{once:true});
+setInterval(()=>{if(!musica||!tocou||!EV||!J||document.hidden||pz)return;const m=EV.e.musica;tom(392*2**(m[nota%m.length]/12),.28,'sine');nota++},480);
+/* ---------- ligar, desligar e anunciar ---------- */
+function visual(){
+ const h=document.querySelector('h1');h.textContent=EV?`PONLONS ${EV.e.icone} ${EV.e.nome}`:'PONLONS';h.style.color=EV?EV.e.cor:'';
+ $('janela').style.borderTop=EV?`6px solid ${EV.e.cor}`:'';
+}
+let anunciar=false;
+function atualizaEvento(forca){
+ const o=ativoEm(agora());
+ if(!forca&&o?.chave===EV?.chave&&evGer===GER&&(!o||npcs.some(n=>n.id==='festa')))return;
+ const antes=EV;EV=o;evGer=GER;
+ poeFesteiro();if(EV){montaArea();if(J&&J.missoes?.festa?.ev!==EV.chave&&J.missoes)delete J.missoes.festa}else enfeites=[];
+ visual();
+ if(antes&&antes.chave!==EV?.chave&&J)msg(EV?`${antes.e.nome} terminou. Começou: ${EV.e.nome}!`:`${antes.e.nome} terminou. Próxima festa: ${proximos(agora(),1)[0].e.nome}.`);
+ if(EV&&antes?.chave!==EV.chave)anunciar=true;
+}
+function anuncio(){
+ if(!anunciar||!EV||!J||modo!=='mundo'||dialogo||dentro)return;anunciar=false;
+ J.avisos??={};if(J.avisos[EV.chave])return;J.avisos[EV.chave]=1;salva();
+ abre(`<h2>${EV.e.icone} ${EV.e.nome} chegou!</h2><p>Até ${dm(EV.f)}: decoração no mundo, a <b>Festeira Lia</b> perto da primeira vila, ${QUANTOS} ${EV.e.coleta} para juntar, o item <b>${EV.e.item}</b> e o Ponlon <b>${S[idEv(EV.e)][0]}</b>.</p><p><small>Ponlons capturados e itens ficam com você depois da festa.</small></p><button id="v">Vamos lá!</button>`);$('v').onclick=fecha;
+}
+function telaEventos(){
+ const itens=Object.entries(J.itens||{}).map(([k,v])=>`${v} (${k.split('-')[1]})`).join(', ')||'Nenhum ainda';
+ abre(`<button id="v">Voltar</button><h2>Eventos</h2>${EV?`<p>${EV.e.icone} <b>${EV.e.nome}</b> está acontecendo até ${dm(EV.f)}.<br>${progresso().fase?'Missão concluída ✓':`${EV.e.coleta}: ${progresso().col.length}/${QUANTOS}`}</p>`:'<p>Nenhuma festa hoje.</p>'}<h3>Próximos</h3>${proximos(agora(),5).map(o=>`<p>${o.e.icone} ${o.e.nome}: ${dm(o.i)} a ${dm(o.f)}</p>`).join('')}<h3>Lembranças</h3><p>${itens}</p>`);
+ $('v').onclick=menu;
+}
+const menuV=menu;
+menu=function(){
+ menuV();if(!J)return;const g=$('janela').querySelector('.g'),poe=(n,f)=>{const b=document.createElement('button');b.textContent=n;b.onclick=f;g.insertBefore(b,g.lastElementChild)};
+ poe('Mapa',mapaGrande);poe('Eventos',telaEventos);poe(`Música: ${musica?'ligada':'desligada'}`,()=>{musica=!musica;try{localStorage.setItem('ponlons_musica',musica?'1':'0')}catch(e){}menu()});
+};
+const quadroV=quadro;
+quadro=function(){
+ if(t%600===0||evGer!==GER)atualizaEvento();
+ if(J&&t%30===0){kitJoias();if(EV&&!npcs.some(n=>n.id==='festa'))atualizaEvento(true)}
+ anuncio();quadroV();
+};
+/* ===== analógico virtual, botão da Ponlondex e fraquezas dos tipos ===== */
+const joy=$('joy'),pino=$('pino'),MORTA=.18;
+let dedo=null,pulou=false;
+function inclina(ux,uy){ // ux,uy de -1 a 1; a velocidade acompanha a inclinação
+ const m=Math.min(1,Math.hypot(ux,uy));
+ if(m<MORTA){hx=0;if(modo!=='batalha')dy_=0;pulou=false;return}
+ const v=Math.max(.25,(m-MORTA)/(1-MORTA)),a=Math.atan2(uy,ux),cx=Math.cos(a),cy=Math.sin(a);
+ if(modo==='batalha'){hx=Math.abs(cx)>.3?Math.sign(cx)*v:0;if(uy<-.6){if(!pulou){pulou=true;pular()}}else if(uy>-.3)pulou=false;return}
+ if(modo!=='mundo')return;
+ const limpa=n=>Math.abs(n)<.2?0:n*v; // quase reto vira reto
+ hx=limpa(cx);dy_=limpa(cy);
+}
+function moveJoy(e){
+ const r=joy.getBoundingClientRect(),raio=r.width/2;let dx=(e.clientX-r.left-raio)/(raio*.75),dy=(e.clientY-r.top-raio)/(raio*.75);
+ const m=Math.hypot(dx,dy);if(m>1){dx/=m;dy/=m}
+ pino.style.transform=`translate(${dx*raio*.62}px,${dy*raio*.62}px)`;inclina(dx,dy);
+}
+function soltaJoy(){dedo=null;pulou=false;pino.style.transform='';hx=0;dy_=0}
+joy.onpointerdown=e=>{e.preventDefault();if(dedo!==null)return;dedo=e.pointerId;try{joy.setPointerCapture(e.pointerId)}catch(_){}moveJoy(e)};
+joy.onpointermove=e=>{if(e.pointerId===dedo)moveJoy(e)};
+joy.onpointerup=joy.onpointercancel=joy.onlostpointercapture=e=>{if(e.pointerId===dedo)soltaJoy()};
+joy.oncontextmenu=e=>e.preventDefault();
+addEventListener('blur',soltaJoy);addEventListener('visibilitychange',()=>{if(document.hidden)soltaJoy()});
+
+/* ---------- aparelho Ponlondex (desenho próprio) ---------- */
+const pkd=document.createElement('button');pkd.id='pkd';pkd.hidden=true;pkd.setAttribute('aria-label','Abrir a Ponlondex');
+pkd.innerHTML='<svg viewBox="0 0 60 68"><rect x="4" y="2" width="52" height="64" rx="10" fill="#5b3fd1" stroke="#1b1a2e" stroke-width="3"/><path d="M4 20H30L38 12H56" fill="none" stroke="#1b1a2e" stroke-width="3"/><rect x="10" y="6" width="12" height="11" rx="2" transform="rotate(45 16 11.5)" fill="#7ff0ff" stroke="#fff" stroke-width="2"/><circle cx="44" cy="7" r="2.5" fill="#ffd23f"/><circle cx="51" cy="7" r="2.5" fill="#4fd66a"/><rect x="11" y="25" width="38" height="26" rx="4" fill="#bff3e6" stroke="#1b1a2e" stroke-width="3"/><path d="M22 46c-3-10 1-14 4-10l4 2 4-2c3-4 7 0 4 10-2 3-14 3-16 0Z" fill="#2f9a8a"/><circle cx="27" cy="43" r="1.6" fill="#fff"/><circle cx="33" cy="43" r="1.6" fill="#fff"/><path d="M13 57h7v-4h5v4h7v5h-7v2h-5v-2h-7Z" fill="#1b1a2e"/><circle cx="45" cy="59" r="5" fill="#ffd23f" stroke="#1b1a2e" stroke-width="2"/></svg>';
+document.querySelector('.tela').append(pkd);
+pkd.onclick=()=>{if(!J||B||modo!=='mundo'||dialogo)return;soltaJoy();pag=0;filtro='';dex()};
+const quadroC=quadro;
+quadro=function(){quadroC();const mostra=!!J&&!B&&modo==='mundo'&&!dialogo;if(pkd.hidden===mostra)pkd.hidden=!mostra};
+const abreC=abre;abre=function(h){abreC(h);pkd.hidden=true};
+
+/* ---------- fraquezas e resistências, calculadas pela mesma regra da batalha ---------- */
+const chip=(k,extra='')=>`<span style="display:inline-block;margin:2px;padding:2px 8px;border-radius:9px;background:${T[k][1]};color:#111;font:700 12px system-ui">${T[k][0]}${extra}</span>`;
+const lista_=(ks,f=()=>'')=>ks.map(k=>chip(k,f(k))).join('')||'<small>nenhum</small>';
+const vezes=v=>' ×'+String(Math.round(v*100)/100).replace('.',',');
+function defesa(id){const f=[],r=[];for(const a of Object.keys(T)){const v=multEm(a,id);if(v>1)f.push([a,v]);else if(v<1)r.push([a,v])}return{fracos:f,resiste:r}}
+function blocoFraquezas(id){
+ const{fracos,resiste}=defesa(id),com=l=>k=>vezes(l.find(p=>p[0]===k)[1]),meus=[S[id][1],S[id][2]].filter(Boolean);
+ return`<p><b>Fraco contra</b> (leva mais dano):<br>${lista_(fracos.map(p=>p[0]),com(fracos))}</p><p><b>Resiste a</b>:<br>${lista_(resiste.map(p=>p[0]),com(resiste))}</p>${meus.map(m=>`<p><b>Golpes de ${T[m][0]} são fortes contra</b>:<br>${lista_(F[m])}</p>`).join('')}`;
+}
+function linhaEvolutiva(id){
+ let raiz=id;for(let n=0;n<4;n++){const antes=Object.keys(S).find(k=>requisito(k)?.para===raiz);if(!antes)break;raiz=antes}
+ const l=[raiz];for(let r=requisito(raiz);r&&l.length<6;r=requisito(r.para))l.push(r.para);
+ if(l.length<2)return'';
+ return`<p><b>Linha evolutiva:</b><br>${l.map((k,n)=>{const v=podeTudo()||tenho(k)||J.vistos[k]||k===id;return(n?` → <small>${textoReq(requisito(l[n-1]))}</small> → `:'')+`<b>${numeroDex(k)} ${v?S[k][0]:'???'}</b>`}).join('')}</p>`;
+}
+const detalheC=detalhe;
+detalhe=function(id){
+ detalheC(id);const c=$('janela').querySelector('.card');
+ c.insertAdjacentHTML('afterbegin',`<small>${numeroDex(id)} · Geração ${GER}</small>`);
+ $('janela').insertAdjacentHTML('beforeend',linhaEvolutiva(id)+'<h3>Fraquezas e resistências</h3>'+blocoFraquezas(id)+'<button id="tt">FRAQUEZAS DOS TIPOS</button> <button id="fx">✕ Voltar à aventura</button>');
+ $('fx').onclick=fecha;$('tt').onclick=()=>tipos(S[id][1],()=>detalhe(id));
+};
+const dexC=dex;
+dex=function(){
+ dexC();$('v').textContent='Menu';
+ $('v').insertAdjacentHTML('beforebegin','<button id="fx">✕ Voltar à aventura</button> <button id="tt">FRAQUEZAS DOS TIPOS</button> ');
+ $('fx').onclick=fecha;$('tt').onclick=()=>tipos(filtro||undefined,dex);
+};
+tipos=function(k='fogo',voltar=menu){
+ if(!T[k])k='fogo';const todos=Object.keys(T),ataca_=todos.filter(a=>mult(a,k)>1),resiste=todos.filter(a=>mult(a,k)<1),forte_=todos.filter(d=>mult(k,d)>1),fraco=todos.filter(d=>mult(k,d)<1);
+ const duplos=Object.keys(S).filter(i=>S[i][2]&&(podeTudo()||tenho(i)||J?.vistos[i]));
+ abre(`<button id="v">Voltar</button> <button id="fx">✕ Voltar à aventura</button><h2>Fraquezas dos tipos</h2>
+ <select id="tp" aria-label="Escolher tipo" style="padding:9px">${todos.map(a=>`<option value="${a}" ${a===k?'selected':''}>${T[a][0]}</option>`).join('')}</select>
+ <p><b>Causam mais dano em ${T[k][0]}</b> (×1,6):<br>${lista_(ataca_)}</p><p><b>${T[k][0]} resiste a</b> (×0,65):<br>${lista_(resiste)}</p><p><b>Ataque de ${T[k][0]} é forte contra</b>:<br>${lista_(forte_)}</p><p><b>Ataque de ${T[k][0]} é fraco contra</b>:<br>${lista_(fraco)}</p>
+ <h3>Dois tipos</h3><p><small>Os multiplicadores dos dois tipos se juntam. Duas fraquezas chegam a ×2 (o máximo); uma fraqueza e uma resistência quase se anulam.</small></p>${duplos.map(i=>`<p><b>${S[i][0]}</b> (${nomeTipo(i)}): ${lista_(defesa(i).fracos.map(p=>p[0]),a=>vezes(multEm(a,i)))}</p>`).join('')||'<p><small>Você ainda não descobriu um Ponlon de dois tipos.</small></p>'}
+ <h3>Tabela completa</h3><p><small>Linha = quem ataca. Coluna = quem defende. ▲ forte, ▼ fraco. Arraste para os lados.</small></p>
+ <div style="overflow:auto;max-height:320px"><table style="border-collapse:collapse;font:11px system-ui;text-align:center"><tr><th></th>${todos.map(d=>`<th style="background:${T[d][1]};color:#111;padding:2px" title="${T[d][0]}">${T[d][0].slice(0,3)}</th>`).join('')}</tr>${todos.map(a=>`<tr><th style="background:${T[a][1]};color:#111;position:sticky;left:0;text-align:left;padding:2px 4px">${T[a][0]}</th>${todos.map(d=>{const v=mult(a,d);return`<td style="border:1px solid #444a80;min-width:22px;height:20px;${v>1?'background:#2f8f46':v<1?'background:#9a3040':''}">${v>1?'▲':v<1?'▼':''}</td>`}).join('')}</tr>`).join('')}</table></div>`);
+ $('v').onclick=voltar;$('fx').onclick=fecha;$('tp').onchange=e=>tipos(e.target.value,voltar);
 };
 /* ===== correções e início do jogo (sempre o ÚLTIMO módulo) ===== */
 // Conserta saves antigos ou incompletos sem apagar o que dá para aproveitar
