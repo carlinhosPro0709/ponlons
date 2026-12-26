@@ -5,7 +5,8 @@ let db={contas:{},servidores:{}};
 try{db=JSON.parse(fs.readFileSync(ARQ,'utf8'))}catch(e){if(e.code!=='ENOENT'){console.error('dados.json ilegível; corrija ou renomeie o arquivo.',e.message);process.exit(1)}}
 let pend;const grava=()=>{clearTimeout(pend);pend=setTimeout(()=>{fs.writeFileSync(ARQ+'.tmp',JSON.stringify(db));fs.renameSync(ARQ+'.tmp',ARQ)},300)};
 const online=new Map(); // id -> {res,sala,x,y,d,saida}
-const trocas=new Map(),duelos=new Map(),taxa=new Map();
+const trocas=new Map(),duelos=new Map(),taxa=new Map(),chutes=new Map();
+setInterval(()=>chutes.clear(),3600000).unref();
 const hex=n=>crypto.randomBytes(n).toString('hex');
 const hash=(s,sal)=>crypto.scryptSync(String(s),sal,32).toString('hex');
 const txt=(v,n)=>String(v??'').replace(/[<>&"'`]/g,'').trim().slice(0,n);
@@ -14,7 +15,7 @@ const envia=(id,tipo,dados)=>{const o=online.get(id);if(o?.res)o.res.write(`even
 const naSala=s=>[...online].filter(([,o])=>o.sala===s).map(([id])=>id);
 const todos=(s,tipo,dados)=>naSala(s).forEach(id=>envia(id,tipo,dados));
 const jogadores=s=>naSala(s).map(id=>{const o=online.get(id);return{id,nome:db.contas[id].nome,x:o.x,y:o.y,d:o.d}});
-const resumo=(id,s)=>({id,nome:s.nome,desc:s.desc,publico:s.publico,senha:!!s.senha,limite:s.limite,n:naSala(id).length,regiao:s.regiao,permanente:s.permanente});
+const resumo=(id,s)=>({id,nome:s.nome,desc:s.desc,publico:s.publico,senha:!!s.senha,limite:s.limite,n:naSala(id).length,regiao:s.regiao,permanente:s.permanente,geracao:s.ger||1});
 function sai(id){
  const o=online.get(id);if(!o?.sala)return;const s=o.sala;o.sala=null;
  for(const[k,t]of trocas)if(t.a===id||t.b===id){trocas.delete(k);envia(t.a===id?t.b:t.a,'troca',{fim:'O outro jogador saiu.'})}
@@ -24,22 +25,25 @@ function sai(id){
  if(sv&&!sv.permanente&&sv.admin===id){todos(s,'expulso','O criador saiu. Este servidor temporário foi encerrado.');naSala(s).forEach(p=>online.get(p).sala=null);delete db.servidores[s];grava()}
 }
 const TIPOS=/^[a-z]{2,10}$/;
-function limpaEstado(e){
+// cada geração tem seu prefixo de id: nada de uma entra em servidor da outra (nova geração: uma linha aqui)
+const GERS={1:id=>!/^[yz]/.test(id),2:id=>id.startsWith('z')};
+function limpaEstado(e,ger){
  if(!e||!Array.isArray(e.time)||!e.time.length||e.time.length>500)erro('Time inválido.');
  const vistos=new Set();
  for(const m of e.time){
   if(!/^[a-z0-9_]{2,20}$/.test(m.id)||!/^[a-z0-9]{6,20}$/.test(m.u)||vistos.has(m.u)||!Number.isInteger(m.nv)||m.nv<1||m.nv>100||!Number.isFinite(m.hp)||!Number.isFinite(m.xp))erro('Time inválido.');
+  if(!GERS[ger](m.id))erro('Esse Ponlon é de outra geração.');
   vistos.add(m.u);
  }
  return e;
 }
 const membro=(id)=>{const o=online.get(id),s=o?.sala&&db.servidores[o.sala];if(!s)erro('Você não está em um servidor.');return{o,s,sid:o.sala,m:s.membros[id]}};
 const acoes={
- lista(id,b){const q=txt(b.busca,30).toLowerCase();return{servidores:Object.entries(db.servidores).filter(([,s])=>s.publico&&s.nome.toLowerCase().includes(q)).map(([k,s])=>resumo(k,s)).slice(0,100)}},
+ lista(id,b){const q=txt(b.busca,30).toLowerCase();return{meus:Object.entries(db.servidores).filter(([,s])=>(s.admin===id||Object.hasOwn(s.membros,id))&&!s.banidos.includes(id)).map(([k,s])=>({...resumo(k,s),dono:s.admin===id})).slice(0,30),servidores:Object.entries(db.servidores).filter(([,s])=>s.publico&&s.nome.toLowerCase().includes(q)).map(([k,s])=>resumo(k,s)).slice(0,100)}},
  criar(id,b){
   if(Object.values(db.servidores).filter(s=>s.admin===id).length>=5)erro('Limite de 5 servidores por jogador.');
   const nome=txt(b.nome,30)||erro('Dê um nome ao servidor.'),sid=hex(6),sal=hex(8);
-  db.servidores[sid]={nome,desc:txt(b.desc,120),publico:!!b.publico,limite:Math.min(32,Math.max(2,b.limite|0||8)),sal,senha:b.senha?hash(b.senha,sal):null,codigo:hex(3).toUpperCase(),regiao:['brisa','pedra','brasa','lua'].includes(b.regiao)?b.regiao:'brisa',permanente:!!b.permanente,admin:id,banidos:[],membros:{},chat:[]};
+  db.servidores[sid]={ger:GERS[b.geracao|0]?b.geracao|0:1,nome,desc:txt(b.desc,120),publico:!!b.publico,limite:Math.min(32,Math.max(2,b.limite|0||8)),sal,senha:b.senha?hash(b.senha,sal):null,codigo:hex(3).toUpperCase(),regiao:['brisa','pedra','brasa','lua'].includes(b.regiao)?b.regiao:'brisa',permanente:!!b.permanente,admin:id,banidos:[],membros:{},chat:[]};
   grava();return{id:sid,codigo:db.servidores[sid].codigo};
  },
  entrar(id,b){
@@ -53,12 +57,17 @@ const acoes={
   if(o.sala!==sid){if(naSala(sid).length>=s.limite)erro('Servidor cheio.');sai(id);if(!db.servidores[sid])erro('Servidor encerrado.')}
   s.membros[id]??={estado:null,ver:0};o.sala=sid;o.x??=345;o.y??=1005;grava();
   todos(sid,'jogadores',jogadores(sid));
-  return{id:sid,nome:s.nome,codigo:s.codigo,regiao:s.regiao,admin:s.admin===id,estado:s.membros[id].estado,ver:s.membros[id].ver,chat:s.chat,jogadores:jogadores(sid)};
+  return{dono:!!db.contas[id].dono,id:sid,nome:s.nome,codigo:s.codigo,regiao:s.regiao,geracao:s.ger||1,admin:s.admin===id,estado:s.membros[id].estado,ver:s.membros[id].ver,chat:s.chat,jogadores:jogadores(sid)};
  },
  sair(id){sai(id);return{}},
- sync(id,b){const{m}=membro(id);if(b.ver!==m.ver)return{conflito:true,estado:m.estado,ver:m.ver};m.estado=limpaEstado(b.estado);m.ver++;grava();return{ver:m.ver}},
- pos(id,b){const{o,sid}=membro(id);if(!Number.isFinite(b.x)||!Number.isFinite(b.y))erro('Posição inválida.');o.x=Math.max(0,Math.min(1560,b.x));o.y=Math.max(0,Math.min(1200,b.y));o.d=b.d|0;naSala(sid).forEach(p=>p!==id&&envia(p,'pos',{id,x:o.x,y:o.y,d:o.d}));return{}},
- chat(id,b){const{s,sid}=membro(id),t=txt(b.texto,160);if(!t)return{};const msg={nome:db.contas[id].nome,t};s.chat.push(msg);s.chat=s.chat.slice(-30);grava();todos(sid,'chat',msg);return{}},
+ sync(id,b){const{m}=membro(id);if(b.ver!==m.ver)return{conflito:true,estado:m.estado,ver:m.ver};m.estado=limpaEstado(b.estado,membro(id).s.ger||1);m.ver++;grava();return{ver:m.ver}},
+ pos(id,b){const{o,sid}=membro(id);if(!Number.isFinite(b.x)||!Number.isFinite(b.y))erro('Posição inválida.');o.x=Math.max(0,Math.min(3120,b.x));o.y=Math.max(0,Math.min(3000,b.y));o.d=b.d|0;naSala(sid).forEach(p=>p!==id&&envia(p,'pos',{id,x:o.x,y:o.y,d:o.d}));return{}},
+ dono(id,b){const k=process.env.CHAVE_DONO||'',v=String(b.chave||'');const n=(chutes.get(id)||0)+1;chutes.set(id,n);if(n>5)erro('Muitas tentativas. Tente mais tarde.');
+  const h=x=>crypto.createHash('sha256').update(x).digest();if(k.length<8||!crypto.timingSafeEqual(h(k),h(v)))erro('Chave incorreta.');db.contas[id].dono=true;grava();return{dono:true}},
+ chat(id,b){const{s,sid}=membro(id);const cru=String(b.texto??'').trim();
+  if(cru.toLowerCase()==='max/dez'){if(!db.contas[id].dono)erro('Comando não disponível.');return{comando:'tudo'}}
+  if(cru.startsWith('/'))erro('Comando desconhecido.');
+  const t=txt(cru,160);if(!t)return{};const msg={nome:db.contas[id].nome,t};s.chat.push(msg);s.chat=s.chat.slice(-30);grava();todos(sid,'chat',msg);return{}},
  admin(id,b){
   const{s,sid}=membro(id);if(s.admin!==id)erro('Só o administrador pode fazer isso.');
   if(b.op==='expulsar'||b.op==='bloquear'){if(b.alvo===id||!Object.hasOwn(s.membros,b.alvo))erro('Jogador inválido.');if(b.op==='bloquear')s.banidos.push(b.alvo);
@@ -69,7 +78,8 @@ const acoes={
  },
  troca(id,b){
   const{sid,s}=membro(id);
-  if(b.op==='pedir'){if(online.get(b.alvo)?.sala!==sid||b.alvo===id)erro('Jogador indisponível.');if([...trocas.values()].some(t=>[t.a,t.b].includes(id)||[t.a,t.b].includes(b.alvo)))erro('Um de vocês já está numa troca.');
+  if(b.op==='pedir'){if(b.nome){const n=txt(b.nome,16).toLowerCase(),mesmos=Object.keys(db.contas).filter(k=>db.contas[k].nome.toLowerCase()===n);if(!mesmos.length)erro('Não existe jogador com esse nome.');b.alvo=mesmos.find(k=>online.get(k)?.sala===sid);if(!b.alvo)erro(mesmos.some(k=>online.get(k)?.res)?'Esse jogador está em outro servidor. Entrem no mesmo para trocar.':'Esse jogador está offline.')}
+   if(b.alvo===id)erro('Esse é o seu próprio nome.');if(online.get(b.alvo)?.sala!==sid)erro('Jogador indisponível.');if([...trocas.values()].some(t=>[t.a,t.b].includes(id)||[t.a,t.b].includes(b.alvo)))erro('Um de vocês já está numa troca.');
    const k=hex(6);trocas.set(k,{a:id,b:b.alvo,sid,of:{},ok:{}});envia(b.alvo,'troca',{k,pedido:db.contas[id].nome});return{k}}
   const t=trocas.get(b.k);if(!t||![t.a,t.b].includes(id))erro('Troca encerrada.');
   const outro=t.a===id?t.b:t.a;
@@ -136,7 +146,8 @@ http.createServer((req,res)=>{
   req.on('end',()=>{try{
    const a=u.pathname.slice(5),b=JSON.parse(corpo||'{}');
    if(a==='conta'){const ip=req.socket.remoteAddress,n=(porIP.get(ip)||0)+1;porIP.set(ip,n);if(n>20)erro('Aguarde um pouco.');
-    const id=hex(6),seg=hex(24);db.contas[id]={nome:txt(b.nome,16)||'Treinador',chave:crypto.createHash('sha256').update(seg).digest('hex'),codigo:hex(3).toUpperCase(),amigos:[],pedidos:[]};grava();return json(res,200,{id,token:id+'.'+seg})}
+    const nome=txt(b.nome,16);if(nome.length<3)erro('O nome precisa de pelo menos 3 letras.');if(Object.values(db.contas).some(c=>c.nome.toLowerCase()===nome.toLowerCase()))erro('Esse nome já existe. Escolha outro.');
+    const id=hex(6),seg=hex(24);db.contas[id]={nome,chave:crypto.createHash('sha256').update(seg).digest('hex'),codigo:hex(3).toUpperCase(),amigos:[],pedidos:[]};grava();return json(res,200,{id,token:id+'.'+seg})}
    const id=conta(req.headers.authorization);if(!id)return json(res,401,{erro:'Conta inválida.'});
    const n=(taxa.get(id)||0)+1;taxa.set(id,n);if(n>200)return json(res,429,{erro:'Muitas ações. Aguarde.'});
    if(!Object.hasOwn(acoes,a))return json(res,404,{erro:'Ação desconhecida.'});

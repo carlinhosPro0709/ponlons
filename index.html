@@ -8,16 +8,17 @@ body{background:var(--bg);color:var(--fg);font-family:system-ui,sans-serif;touch
 main{max-width:460px;margin:0 auto;padding-block:8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 h1{margin:0 0 6px;font-size:22px;color:var(--acc);letter-spacing:1px}
 .tela{position:relative}
-canvas{width:100%;display:block;border-radius:10px;background:#6bbf59;touch-action:none}
+canvas{width:100%;display:block;border-radius:10px;background:#2b3060;touch-action:none}
 #janela{position:absolute;inset:0;background:rgba(29,33,64,.96);border-radius:10px;overflow:auto;padding:12px}
 #msg{min-height:38px;margin:6px 0;color:var(--mut)}
 .ctl{display:flex;justify-content:space-between;gap:10px;align-items:center}
 .pad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(3,48px);gap:3px}
 .acoes button{padding:7px 4px}
-.acoes{display:grid;grid-template-columns:1fr 1fr;gap:6px;flex:1;max-width:210px;min-width:0}
+.acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;flex:1;max-width:210px;min-width:0}
 button{background:var(--panel);color:var(--fg);border:2px solid #5058a0;border-radius:10px;font:600 14px system-ui;padding:9px 6px;touch-action:none}
 button:active{background:var(--acc);color:#222}
 button:focus-visible{outline:3px solid var(--acc)}
+@media(max-width:380px){.pad{grid-template-columns:repeat(3,44px)}.acoes button{font-size:12px;padding:7px 1px;overflow:hidden}}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .card{display:flex;flex-direction:column;align-items:center;gap:2px;touch-action:manipulation}
 .card canvas{width:84px;background:transparent}
@@ -58,7 +59,7 @@ lista40.forEach((n,i)=>{const tp=i<38?ciclo[i%19]:i===38?'agua':'fogo';novos['m_
 const inicios='Bri Zor Lum Pim Tak Vel Nuk Fa Gro Sil Mor Pu Kri Dol Jub Ren Xa Quil Bom Tum Lir Cha Fli Ova Yu'.split(' '),fins=['zito','lume','raco','bim'];
 for(let i=0;i<100;i++){const n=inicios[i%25]+fins[Math.floor(i/25)],tp=['fogo',...ordem][(i*7)%19];novos['p_'+i]=[n,tp];S['p_'+i]=[n,tp]}
 const inicial2=['chudar','asunfler','plomodov','piero'];
-const forte=id=>id[0]==='e'||(id.endsWith('2')&&inicial2.includes(id.slice(0,-1)));
+let forte=id=>id[0]==='e'||(id.endsWith('2')&&inicial2.includes(id.slice(0,-1)));
 function evolui(m,joia){if(inicial2.includes(m.id)&&(joia||m.nv>=10)){const a=S[m.id][0];m.id+='2';m.hp=maxhp(m);return ` ${a} evoluiu para ${S[m.id][0]}!`}return ''}
 const $=id=>document.getElementById(id),cv=$('c'),x=cv.getContext('2d');
 cv.width=720;cv.height=800;x.scale?.(2,2);
@@ -66,8 +67,9 @@ const rnd=n=>Math.floor(Math.random()*n),lim=(v,a,b)=>Math.max(a,Math.min(b,v)),
 const novo=(id,nv)=>({id,nv,xp:0,hp:40+nv*6});
 const maxhp=m=>40+m.nv*6+(forte(m.id)?25:0);
 let J=null,modo='menu',B=null,t=0,parts=[];
-const salva=()=>{if(typeof NET!=='undefined'&&NET){sincroniza();return}try{localStorage.setItem('ponlons1',JSON.stringify(J))}catch(e){}};
-const carrega=()=>{try{return JSON.parse(localStorage.getItem('ponlons1'))}catch(e){return null}};
+let GER=1;
+const salva=()=>{if(typeof NET!=='undefined'&&NET){sincroniza();return}try{if(J)localStorage.setItem(chaveSave(),JSON.stringify(J))}catch(e){}};
+const carrega=()=>{try{return JSON.parse(localStorage.getItem(chaveSave()))}catch(e){return null}};
 const msg=s=>$('msg').textContent=s;
 
 /* desenho original de cada Ponlon */
@@ -191,7 +193,9 @@ function fundo(cam){
  x.fillStyle='#6f4529';for(let i=0;i<14;i++){const a=((i*47-cam)%400+400)%400-20;x.fillRect(a,CHAO+28+(i*23)%48,8,5)}
 }
 /* mapa visto de cima */
-const C=30,W=52,H=40;
+const C=30,W=104,H=100;
+let voando=false;
+const TC={cura:['#ff4f6d','+ CURA','#f7c6cf','#c9465f','Centro de cura'],loja:['#3d9be9','LOJA','#b9d9f5','#2f6ea8','Loja de joias'],ginasio:['#9a6a35','GINÁSIO TERRA','#c9a270','#6b4724','Ginásio da Terra'],fogo:['#c4202f','GINÁSIO FOGO','#f0a27a','#8f1f22','Ginásio do Fogo'],casa:['#ff9a4d','','#f3dfb4','#a5672f','Casa']};
 const casas=[
  {i:3,j:31,t:'cura'},{i:16,j:31,t:'casa',fala:'Morador: seu inicial evolui no nível 10!'},{i:16,j:35,t:'loja'},{i:3,j:35,t:'casa',fala:'Moradora: aperte ▲ para pular os golpes na batalha.'},
  {i:3,j:13,t:'cura'},{i:15,j:13,w:5,t:'ginasio'},{i:3,j:18,t:'loja'},{i:16,j:18,t:'casa',fala:'Vovó: Terra é fraco contra Água e Voador.'},
@@ -222,11 +226,11 @@ function desenhaMapa(cx,cy){
   if(k==='T'){x.fillStyle='#6d4c2f';x.fillRect(a+12,b+18,6,12);x.fillStyle='#1f6b3a';x.beginPath();x.arc(a+15,b+13,14,0,7);x.fill()}
   if(k==='W'){x.fillStyle='#3d9be9';x.fillRect(a,b,C,C);x.fillStyle='#8fd3ff';x.fillRect(a+6+Math.sin(t/18+i+j)*5,b+14,12,2)}
  }
- for(const c of casas){const a=c.i*C,b=c.j*C+(c.h-2)*C,w=c.w*C,cor={cura:'#ff4f6d',loja:'#3d9be9',ginasio:'#9a6a35',fogo:'#c4202f',casa:'#ff9a4d'}[c.t];
+ for(const c of casas){const a=c.i*C,b=c.j*C+(c.h-2)*C,w=c.w*C,cor=TC[c.t][0];
   if(c.t==='fogo'){x.fillStyle='#fff1d6';x.fillRect(a+2,b-20,w-4,50);x.fillStyle=cor;x.fillRect(a-6,b-34,w+12,16)}
   x.fillStyle='#fff1d6';x.fillRect(a+2,b+20,w-4,40);x.fillStyle=cor;x.beginPath();x.moveTo(a-4,b+28);x.lineTo(a+w/2,b-18);x.lineTo(a+w+4,b+28);x.fill();x.strokeStyle='#1b1a2e';x.lineWidth=2;x.stroke();
   x.fillStyle='#7a4a21';x.fillRect(c.di*C+5,c.dj*C+6,20,24);
-  x.fillStyle='#fff';x.font='bold 11px system-ui';x.textAlign='center';x.fillText({cura:'+ CURA',loja:'LOJA',ginasio:'GINÁSIO TERRA',fogo:'GINÁSIO FOGO',casa:''}[c.t],a+w/2,b+18);x.textAlign='left';
+  x.fillStyle='#fff';x.font='bold 11px system-ui';x.textAlign='center';x.fillText(TC[c.t][1],a+w/2,b+18);x.textAlign='left';
   if(c.t==='fogo')emblema(a+w/2,b-18)}
  for(const b of baus)baudes(b.i*C,b.j*C,J.baus.includes(b.id));
 }
@@ -279,6 +283,7 @@ function outro(p){pessoa(p.x,p.y-4,false,'#8b5cf6');x.fillStyle='#1b1a2e';x.font
 function mundo(){
  if(dialogo){hx=0;dy_=0}
  if(dentro){interior();return}
+ if(voando){voo();return}
  const andando=anda();
  if(andando){
   const nx=wp.x+hx*2.8,ny=wp.y+dy_*2.8;
@@ -297,20 +302,20 @@ function mundo(){
  }
  const cx=lim(wp.x-180,0,W*C-360),cy=lim(wp.y-200,0,H*C-400);
  x.save();x.translate(-cx,-cy);desenhaMapa(cx,cy);
- for(const p of Object.values(outros))if(!p.d)outro(p);
+ for(const p of Object.values(outros))if(!p.d||p.d===1000||p.d===2000)outro(p);
  for(const n of trein){pessoa(n.i*C+15,n.j*C+14,false,n.cor);x.fillStyle=J.vencidos[n.id]?'#5bd66f':'#ff4f6d';x.font='bold 14px system-ui';x.fillText(J.vencidos[n.id]?'✓':'VS',n.i*C+8,n.j*C-10)}
  for(const n of npcs){pessoa(n.i*C+15,n.j*C+14,false,n.cor);const m=J.missoes[n.id];if(!m||!m.ok){x.fillStyle='#ffcf3f';x.font='bold 18px system-ui';x.fillText(m?'?':'!',n.i*C+11,n.j*C-12+Math.sin(t/10)*3)}}
  bicho(x,J.time[J.at].id,wp.x-hx*26,wp.y-dy_*26,10);pessoa(wp.x,wp.y-4,andando);
  x.restore();
  x.fillStyle='rgba(29,33,64,.85)';x.fillRect(6,6,348,22);x.fillStyle='#fff';x.font='bold 12px system-ui';
- x.fillText(`${(wp.x>24*C?leste:zonas).find(z=>wp.y/C>=z[0])[1]}   Moedas: ${J.moedas}   Insígnias: ${(J.insignia?1:0)+(J.fogo?1:0)}/2`,12,21);
+ x.fillText(rotulo(),12,21);
 }
 function interior(){
  const c=dentro,andando=anda();
  wp.x=lim(wp.x+hx*3,45,315);wp.y=lim(wp.y+dy_*3,150,372);
- x.fillStyle={cura:'#f7c6cf',loja:'#b9d9f5',ginasio:'#c9a270',fogo:'#f0a27a',casa:'#f3dfb4'}[c.t];x.fillRect(0,0,360,400);
+ x.fillStyle=TC[c.t][2];x.fillRect(0,0,360,400);
  x.strokeStyle='rgba(0,0,0,.08)';x.lineWidth=2;for(let a=30;a<360;a+=40){x.beginPath();x.moveTo(a,110);x.lineTo(a,400);x.stroke()}
- x.fillStyle={cura:'#c9465f',loja:'#2f6ea8',ginasio:'#6b4724',fogo:'#8f1f22',casa:'#a5672f'}[c.t];x.fillRect(0,0,360,110);x.fillRect(0,0,30,400);x.fillRect(330,0,30,400);
+ x.fillStyle=TC[c.t][3];x.fillRect(0,0,360,110);x.fillRect(0,0,30,400);x.fillRect(330,0,30,400);
  x.fillStyle='#7a4a21';x.fillRect(120,135,120,26);
  x.fillStyle='#e04b4b';x.fillRect(150,378,60,22);
  pessoa(180,126,false,c.t==='fogo'?'#d9334a':'#8a5a36');
@@ -319,7 +324,7 @@ function interior(){
  if(c.t==='ginasio'){bicho(x,'s_terra',80,200,18);bicho(x,'n_pedrolume',280,200,18)}
  if(c.t==='cura')bicho(x,'n_geleco',275,150,16);
  const bau='h'+c.n;if(c.t==='casa'){baudes(285,120,J.baus.includes(bau));if(!J.baus.includes(bau)&&wp.x>260&&wp.y<180)premio(bau,300,140)}
- x.fillStyle='#fff';x.font='bold 16px system-ui';x.textAlign='center';x.fillText({cura:'Centro de cura',loja:'Loja de joias',ginasio:'Ginásio da Terra',fogo:'Ginásio do Fogo',casa:'Casa'}[c.t],180,30);x.textAlign='left';
+ x.fillStyle='#fff';x.font='bold 16px system-ui';x.textAlign='center';x.fillText(TC[c.t][4],180,30);salaExtra(c);x.textAlign='left';
  for(const p of Object.values(outros))if(p.d===c.n+1)outro(p);
  pessoa(wp.x,wp.y,andando);
  const agora=wp.y<205&&Math.abs(wp.x-180)<65;
@@ -327,6 +332,7 @@ function interior(){
   if(c.t==='cura'){J.time.forEach(m=>m.hp=maxhp(m));salva();msg('Todos recuperados!')}
   else if(c.t==='loja')loja();else if(c.t==='ginasio')fala('Líder Rocha',['Então você quer a Insígnia da Terra?','Minhas pedras não se movem fácil!'],desafio);
   else if(c.t==='fogo')fala('Treinadora Brasa',['Bem-vindo ao Ginásio do Fogo!','Vença meus três Ponlons e a insígnia é sua.'],desafioFogo);
+  else if(c.t[0]==='g'&&c.t!=='ginasio')lider(c.t);
   else{const[quem,texto]=c.fala.split(': ');fala(quem,[texto])}
  }else if(!agora)perto=false;
  if(wp.y>=370&&Math.abs(wp.x-180)<32){wp={x:c.di*C+15,y:(c.dj+1)*C+12};dentro=null;msg('Você saiu.')}
@@ -354,25 +360,25 @@ const jeitos=['curioso e falante','tímido, mas leal','brincalhão','valente','d
 const gostos=['de ver o pôr do sol','de colecionar pedrinhas','de correr na chuva','de cochilar perto de quem confia','de desafiar ecos em cavernas','de dançar quando venta','de esconder frutas','de observar as estrelas'];
 const lares={agua:'à beira dos lagos',fogo:'perto de pedras quentes',planta:'no mato alto',terra:'em morros de barro',gelo:'nos Montes Nevados',voador:'no alto das árvores'};
 const num=id=>[...id].reduce((a,c)=>(a*31+c.charCodeAt(0))%100003,7);
-const atr=id=>{const h=num(id);return{atq:90+h%26,def:90+(h>>3)%26,vel:40+(h>>5)%60}};
-const ficha=id=>{const h=num(id),tp=S[id][1];return{jeito:jeitos[h%jeitos.length],historia:`${S[id][0]} vive ${lares[tp]||'escondido pelas rotas'} e gosta ${gostos[(h>>4)%gostos.length]}.`,hab:hab[tp],...atr(id)}};
+let atr=id=>{const h=num(id);return{atq:90+h%26,def:90+(h>>3)%26,vel:40+(h>>5)%60}};
+let ficha=id=>{const h=num(id),tp=S[id][1];return{jeito:jeitos[h%jeitos.length],historia:`${S[id][0]} vive ${lares[tp]||'escondido pelas rotas'} e gosta ${gostos[(h>>4)%gostos.length]}.`,hab:hab[tp],...atr(id)}};
 let pag=0,filtro='';
 const tenho=id=>J.time.some(m=>m.id===id);
 function dex(){
- const ids=Object.keys(S).filter(i=>!filtro||S[i][1]===filtro),max=Math.ceil(ids.length/12);pag=lim(pag,0,max-1);
- const sabe=i=>J.criador||tenho(i)||J.vistos[i];
+ const ids=Object.keys(S).filter(i=>!filtro||S[i][1]===filtro||S[i][2]===filtro),max=Math.ceil(ids.length/12);pag=lim(pag,0,max-1);
+ const sabe=i=>podeTudo()||tenho(i)||J.vistos[i];
  abre(`<button id="v">Voltar</button><h2>Ponlondex</h2><p>Vistos: ${Object.keys(S).filter(i=>J.vistos[i]||tenho(i)).length}/${Object.keys(S).length}</p>
- <button id="cr" ${NET?'hidden':''}>Modo criador: ${J.criador?'ligado':'desligado'}</button> <select id="ft" aria-label="Filtrar por tipo" style="padding:9px"><option value="">Todos os tipos</option>${Object.keys(T).map(k=>`<option value="${k}" ${k===filtro?'selected':''}>${T[k][0]}</option>`).join('')}</select>
+ ${podeTudo()?'<b>Todos desbloqueados ★</b> ':''}<select id="ft" aria-label="Filtrar por tipo" style="padding:9px"><option value="">Todos os tipos</option>${Object.keys(T).map(k=>`<option value="${k}" ${k===filtro?'selected':''}>${T[k][0]}</option>`).join('')}</select>
  <div class="g" style="margin-top:8px">${ids.slice(pag*12,pag*12+12).map(i=>sabe(i)?`<button class="card" data-f="${i}">${card(i,tenho(i)?'<small>No time ✓</small>':'')}</button>`:'<button class="card" disabled><b style="font-size:40px">?</b><small>Ainda não visto</small></button>').join('')}</div>
  <p>Página ${pag+1} de ${max}</p><div class="g"><button id="an">◀ Anterior</button><button id="px">Próxima ▶</button></div>`);
- $('v').onclick=menu;$('cr').onclick=()=>{if(NET)return;J.criador=!J.criador;salva();dex()};$('ft').onchange=e=>{filtro=e.target.value;pag=0;dex()};
+ $('v').onclick=menu;$('ft').onchange=e=>{filtro=e.target.value;pag=0;dex()};
  $('an').onclick=()=>{pag--;dex()};$('px').onclick=()=>{pag++;dex()};
  $('janela').querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>detalhe(b.dataset.f));
 }
 function detalhe(id){
  const f=ficha(id);
- abre(`<button id="v">Voltar</button><div class="card">${card(id)}</div><p><b>Jeito:</b> ${f.jeito}</p><p>${f.historia}</p><p><b>Habilidade:</b> ${f.hab}</p><p>Ataque ${f.atq} · Defesa ${f.def} · Velocidade ${f.vel}</p>${J.criador?'<button id="ad">Adicionar ao time (nível 10)</button>':''}`);
- $('v').onclick=dex;const a=$('ad');if(J.criador&&a)a.onclick=()=>{J.time.push(novo(id,10));salva();msg(`${S[id][0]} entrou no time.`);dex()};
+ abre(`<button id="v">Voltar</button><div class="card">${card(id)}</div><p><b>Jeito:</b> ${f.jeito}</p><p>${f.historia}</p><p><b>Habilidade:</b> ${f.hab}</p><p>Ataque ${f.atq} · Defesa ${f.def} · Velocidade ${f.vel}</p>${podeTudo()?'<button id="ad">Adicionar ao time (nível 10)</button>':''}`);
+ $('v').onclick=dex;const a=$('ad');if(podeTudo()&&a)a.onclick=()=>{J.time.push(novo(id,10));salva();msg(`${S[id][0]} entrou no time.`);dex()};
 }
 function usaPocao(m){if(!J.pocoes||m.hp>=maxhp(m))return false;J.pocoes--;m.hp=Math.min(maxhp(m),m.hp+60);salva();return true}
 function inventario(){
@@ -436,8 +442,11 @@ function abreCodigo(cod){
  }else msg('Essa resposta não é da sua oferta atual.');
 }
 function menu(){
- const itens=[['Meu time',time],['Inventário',inventario],['Ponlondex',()=>{pag=0;dex()}],['Missões',missoes],['Trocar com amigo',trocaMenu],['Tipos',tipos],[`Batalha: ${J.turnos?'por turnos':'tempo real'}`,()=>{J.turnos=!J.turnos;salva();menu()}],['Novo jogo',reiniciar],['Fechar',fecha]];
+ if(!J)return inicio();
+ const itens=[['Meu time',time],['Inventário',inventario],['Ponlondex',()=>{pag=0;dex()}],['Missões',missoes],['Voar até...',viagem],['Insígnias',insignias],['Trocar com amigo',trocaMenu],['Tipos',tipos],...(NET?[]:[['Mudar de geração',()=>{salva();telaGeracao()}]]),[`Batalha: ${J.turnos?'por turnos':'tempo real'}`,()=>{J.turnos=!J.turnos;salva();menu()}],['Novo jogo',reiniciar],['Fechar',fecha]];
  itens.unshift(['SERVIDORES',()=>tenta(servidores)]);
+ if(NET)itens.unshift(['Trocar pelo nome',trocaPorNome]);
+ if(autorizado&&!NET&&window.claude)itens.push(['Comando',telaComando]);
  if(NET)for(const n of['Novo jogo','Trocar com amigo'])itens.splice(itens.findIndex(i=>i[0]===n),1);
  abre(`<h2>Menu</h2><div class="g">${itens.map(([n],i)=>`<button data-m="${i}">${n}</button>`).join('')}</div>`);
  $('janela').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>itens[+b.dataset.m][1]());
@@ -469,14 +478,17 @@ function tipos(){
 
 /* batalha em tempo real */
 function batalha(fila,lider='terra'){
+ if(voando)return;
  if(J.time[J.at].hp<=0){const i=J.time.findIndex(m=>m.hp>0);if(i<0){J.time.forEach(m=>m.hp=maxhp(m))}J.at=Math.max(0,i)}
  const lv=J.time[J.at].nv;
- const cem=Object.keys(novos).filter(k=>k[0]==='p'),id=Math.random()<.06?'normi':Math.random()<(wp.x>24*C?.8:.25)?escolhe(cem):Math.random()<.4?escolhe(Object.keys(novos).filter(k=>k[0]!=='p')):'s_'+escolhe(Object.keys(selv));
+ const cem=Object.keys(novos).filter(k=>k[0]==='p'),id=fila?null:regiaoNova()?selvagem():Math.random()<.06?'normi':Math.random()<(wp.x>24*C?.8:.25)?escolhe(cem):Math.random()<.4?escolhe(Object.keys(novos).filter(k=>k[0]!=='p')):'s_'+escolhe(Object.keys(selv));
  const ini=fila?fila.shift():novo(id,Math.max(1,lv-2+rnd(3)));
  B={turno:'eu',esp2:0,guarda:0,q:'comum',espera:0,fila,lider,ini,ex:270,ey:CHAO-40,ax:110,ay:CHAO-30,px:60,py:CHAO,vy:0,cd:0,esp:0,ecd:90,tiros:[],cap:null,shake:0,flashE:0,flashA:0,fim:0,entra:40};
  hx=0;modo='batalha';J.vistos[ini.id]=1;botoes();msg(fila?`Adversário enviou ${S[ini.id][0]}!`:`Um ${S[id][0]} selvagem (${T[S[id][1]][0]}) apareceu! ${J.turnos?'Sua vez!':'Pule (▲) para desviar.'}`);
 }
 const mult=(a,d)=>F[a].includes(d)?1.6:F[d].includes(a)?.65:1;
+const multEm=(a,id)=>Math.min(2,[S[id][1],S[id][2]].filter(Boolean).reduce((v,d)=>v*mult(a,d),1));
+const nomeTipo=id=>T[S[id][1]][0]+(S[id][2]?' / '+T[S[id][2]][0]:'');
 function passa(){if(B&&J.turnos){B.turno='ini';B.espera=35}}
 function ataca(especial){
  if(!B||B.cap||B.fim||B.entra)return;
@@ -511,15 +523,17 @@ function pocaoBatalha(){
 function defende(){if(!B||B.cap||B.fim||B.turno!=='eu')return;B.guarda=1;msg('Seu Ponlon se defendeu!');passa()}
 function acaba(texto,espera=80){B.fim=espera;B.tiros=[];msg(texto);salva()}
 function venceu(){
- const m=J.time[J.at];m.xp+=20+B.ini.nv*4;let extra='';
+ const m=J.time[J.at];m.xp+=20+B.ini.nv*4;let extra='';m.am=(m.am||0)+1;
  while(m.xp>=m.nv*16){m.xp-=m.nv*16;m.nv++;m.hp=maxhp(m);extra+=` ${S[m.id][0]} subiu para o nível ${m.nv}!`+evolui(m)}
  if(Math.random()<.35){const p=S[B.ini.id][1]==='normal'?escolhe(Object.keys(evo)):S[B.ini.id][1];J.ping[p]=(J.ping[p]||0)+1;extra+=` Ganhou uma joia de ${T[p][0]}!`}
+ extra+=evolui(m);
  if(!B.fila)J.vit++;
  const ganho=10+B.ini.nv*5;J.moedas+=ganho;J.quad+=1;burst(B.ex,B.ey,T[S[B.ini.id][1]][1],30);
  if(B.fila){
-  if(B.fila.length){B.ini=B.fila.shift();J.vistos[B.ini.id]=1;B.turno='eu';B.tiros=[];B.entra=60;B.ecd=90;salva();msg(`+${ganho} moedas. Adversário enviou ${S[B.ini.id][0]}!`+extra);return}
+  if(B.fila.length){B.ini=B.fila.shift();B.dot=0;B.stun=0;J.vistos[B.ini.id]=1;B.turno='eu';B.tiros=[];B.entra=60;B.ecd=90;salva();msg(`+${ganho} moedas. Adversário enviou ${S[B.ini.id][0]}!`+extra);return}
   const tr=trein.find(t=>t.id===B.lider);
-  if(tr){const p=J.vencidos[tr.id]?Math.floor(tr.moedas/2):tr.moedas;J.moedas+=p;if(!J.vencidos[tr.id]){J.pocoes++;extra+=' Ganhou 1 poção!'}J.vencidos[tr.id]=1;extra+=` ${tr.nome} pagou ${p} moedas.`}
+  if(GIN[B.lider]){extra+=premiaGinasio(B.lider)}
+  else if(tr){const p=J.vencidos[tr.id]?Math.floor(tr.moedas/2):tr.moedas;J.moedas+=p;if(!J.vencidos[tr.id]){J.pocoes++;extra+=' Ganhou 1 poção!'}J.vencidos[tr.id]=1;extra+=` ${tr.nome} pagou ${p} moedas.`}
   else{
   const chave=B.lider==='fogo'?'fogo':'insignia',p=J[chave]?100:chave==='fogo'?700:500;J.moedas+=p;J[chave]=true;extra+=chave==='fogo'?' Insígnia do Fogo conquistada!':' Insígnia da Terra conquistada!';extra+=` Você venceu o ginásio e ganhou ${p} moedas!`;
   }
@@ -544,22 +558,21 @@ function arena(){
    B.px=60;B.py=CHAO;B.ax=110;B.ay=CHAO-30;B.ex=285;B.ey=CHAO-40;
    if(B.turno==='voando'&&!B.tiros.length&&ini.hp>0)passa();
    else if(B.turno==='ini'&&!B.cap){
-    if(B.espera>0){if(--B.espera===0){const forte2=Math.random()<.4,d=Math.hypot(B.ax-B.ex,B.ay-B.ey)||1;
+    if(B.espera>0){if(--B.espera===0&&!impedido()){const forte2=Math.random()<.4,d=Math.hypot(B.ax-B.ex,B.ay-B.ey)||1;
      B.tiros.push({x:B.ex,y:B.ey,vx:(B.ax-B.ex)/d*6,vy:(B.ay-B.ey)/d*6,tp:forte2?S[ini.id][1]:'normal',dano:(forte2?12:8)+ini.nv,r:forte2?13:9});msg(`${S[ini.id][0]} atacou!`)}}
     else if(!B.tiros.length){B.turno='eu';if(B.esp2>0)B.esp2--;B.guarda=0;msg('Sua vez!')}
    }
   }else if(!B.cap&&!B.entra){
    B.ex=285+Math.sin(t/45)*35;B.ey=CHAO-40-Math.abs(Math.sin(t/29))*40;
-   if(--B.ecd<=0){B.ecd=65+rnd(50);const forte=Math.random()<.3;
+   if(--B.ecd<=0&&!impedido()){B.ecd=65+rnd(50);const forte=Math.random()<.3;
     B.tiros.push({x:B.ex-25,y:CHAO-22,vx:forte?-4:-5,vy:0,tp:forte?S[ini.id][1]:'normal',dano:(forte?9:5)+ini.nv,r:forte?13:9})}
   }
  }
  for(const s of B.tiros){
-  s.x+=s.vx;s.y+=s.vy;x.fillStyle=T[s.tp][1];x.shadowColor=T[s.tp][1];x.shadowBlur=12;
-  x.beginPath();x.arc(s.x,s.y,s.r+Math.sin(t/2)*2,0,7);x.fill();x.shadowBlur=0;x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+  s.x+=s.vx;s.y+=s.vy;projetil(s);
   const alvo=s.meu?[B.ex,B.ey,ini]:[B.ax,B.ay,m];
   if(!s.fora&&Math.hypot(s.x-alvo[0],s.y-alvo[1])<s.r+(s.meu?30:17)){
-   s.fora=1;const k=mult(s.tp,S[alvo[2].id][1]);alvo[2].hp-=Math.round(s.dano*k*(s.meu?100/atr(ini.id).def:(B.guarda?.4:1)*100/atr(m.id).def));burst(s.x,s.y,T[s.tp][1]);B.shake=8;
+   s.fora=1;const k=multEm(s.tp,alvo[2].id);const dn=Math.round(s.dano*k*(s.meu?100/atr(ini.id).def:(B.guarda?.4:1)*(B.escudo>0?(B.escudo--,.5):1)*100/atr(m.id).def));alvo[2].hp-=dn;if(s.ef)efeito(s,dn);burst(s.x,s.y,T[s.tp][1]);B.shake=8;
    if(s.meu)B.flashE=8;else B.flashA=8;
    if(k>1)msg('Super eficaz!');else if(k<1)msg('Pouco eficaz...');
   }
@@ -573,7 +586,7 @@ function arena(){
   else{mostra=c.f<50;const tremor=c.f>55?Math.sin(c.f/3)*6*((c.f%35)<18):0;quadrado(B.ex+tremor,B.ey,c.f<50?110-(c.f-30)*3.5:42,c.f<50?t/6:tremor/20)}
   if(c.f===50)burst(B.ex,B.ey,'#ffe66d',24);
   if(c.f===160){
-   if(c.ok){ini.hp=maxhp(ini);J.time.push(ini);J.capt++;burst(B.ex,B.ey,'#b388ff',40);B.capturado=1;acaba(`Capturou ${S[ini.id][0]}!`)}
+   if(c.ok){ini.hp=maxhp(ini);J.time.push(ini);J.capt++;if(/jingle/.test(ini.id))J.jingle=1;burst(B.ex,B.ey,'#b388ff',40);B.capturado=1;acaba(`Capturou ${S[ini.id][0]}!`)}
    else{B.cap=null;burst(B.ex,B.ey,'#fff');msg(`${S[ini.id][0]} escapou! Enfraqueça mais.`);passa()}
   }
  }
@@ -582,6 +595,7 @@ function arena(){
  if(m.hp>0)bicho(x,m.id,B.ax,B.ay,23,1,B.flashA>0&&B.flashA--%2);
  barra(202,8,ini);barra(8,8,m);
  x.fillStyle='#fff';x.font='bold 13px system-ui';x.fillStyle='rgba(29,33,64,.85)';x.fillRect(232,48,120,18);x.fillStyle='#fff';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)}`,240,61);
+ estados();
  x.restore();
  if(!B.fim){
   if(ini.hp<=0&&!B.cap)venceu();
@@ -592,15 +606,15 @@ function arena(){
 /* menus */
 function abre(html){const j=$('janela');j.innerHTML=html;j.hidden=false;j.scrollTop=0;modo='menu';hx=0;dy_=0;
  j.querySelectorAll('canvas[data-id]').forEach(c=>bicho(c.getContext('2d'),c.dataset.id,50,66,24))}
-function fecha(){$('janela').hidden=true;hx=0;dy_=0;modo='mundo';botoes()}
-const card=(id,extra='')=>`<canvas data-id="${id}" width="100" height="110"></canvas><b>${S[id][0]}</b><small>${T[S[id][1]][0]}</small>${extra}`;
+function fecha(){if(!J)return inicio();$('janela').hidden=true;hx=0;dy_=0;modo=B?'batalha':'mundo';botoes()}
+let card=(id,extra='')=>`<canvas data-id="${id}" width="100" height="110"></canvas><b>${S[id][0]}</b><small>${nomeTipo(id)}</small>${extra}`;
 function inicio(comeco){
  abre(`${NET?'':'<button id="ols">SERVIDORES (online)</button>'}<h2>Escolha seu Ponlon</h2><div class="g">${['chudar','asunfler','plomodov','piero'].map(i=>`<button class="card" data-i="${i}">${card(i)}</button>`).join('')}</div>`);
  if(!NET&&$('ols'))$('ols').onclick=()=>tenta(servidores);
  $('janela').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{dentro=null;wp=comeco?{x:comeco[0],y:comeco[1]}:{x:345,y:1005};dialogo=null;J={time:[novo(b.dataset.i,5),novo('normi',4)],at:0,quad:12,ping:{fogo:1},baus:[],moedas:100,quads:{prata:0,ouro:0},pocoes:2,vistos:{},vencidos:{},turnos:true,criador:false,usados:{},missoes:{},vit:0,capt:0};salva();fecha();msg('Suba até o mato alto para achar Ponlons. Você também ganhou um Normi e uma joia de Fogo!')});
 }
 function time(){
- abre(`<button id="v">Voltar</button><h2>Meu time (${J.time.length})</h2><div class="g">${J.time.map((m,i)=>`<div class="card">${card(m.id,`<small>Nv ${m.nv} · ${Math.max(0,m.hp)}/${maxhp(m)}</small><button data-a="${i}">${i===J.at?'Em campo ✓':'Usar'}</button>${m.id==='normi'?`<button data-e="${i}">Evoluir</button>`:''}${inicial2.includes(m.id)?`<button data-x="${i}">Usar joia de ${T[S[m.id][1]][0]} (${J.ping[S[m.id][1]]||0})</button>`:''}`)}</div>`).join('')}</div>`);
+ abre(`<button id="v">Voltar</button><h2>Meu time (${J.time.length})</h2><div class="g">${J.time.map((m,i)=>`<div class="card">${card(m.id,`<small>Nv ${m.nv} · ${Math.max(0,m.hp)}/${maxhp(m)}</small><button data-a="${i}">${i===J.at?'Em campo ✓':'Usar'}</button>${m.id==='normi'?`<button data-e="${i}">Evoluir</button>`:''}${podeJoia2(m.id)?`<button data-x="${i}">Usar joia de ${T[S[m.id][1]][0]} (${J.ping[S[m.id][1]]||0})</button>`:''}`)}</div>`).join('')}</div>`);
  $('v').onclick=fecha;
  $('janela').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{J.at=+b.dataset.a;salva();time()});
  $('janela').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const m=J.time[+b.dataset.x],p=S[m.id][1];
@@ -620,7 +634,7 @@ function reiniciar(){
 }
 function botoes(){
  const fugir=['Fugir',()=>{if(B&&!B.cap&&!B.fim)acaba('Você fugiu.',30)}];
- const a=dialogo?[['Continuar ▶',avanca]]:modo==='batalha'?[['Ataque',()=>ataca(0)],['Habilidade',()=>ataca(1)],['Capturar',lanca],['Quadrado ⟳',()=>{if(!B||B.cap)return;const k=Object.keys(QD);B.q=k[(k.indexOf(B.q)+1)%3];msg(`Quadrado ${QD[B.q][0]}: ${qtd(B.q)}`)}],['Poção',pocaoBatalha],['Trocar',()=>troca()],...(J.turnos?[['Defender',defende]]:[]),fugir]:[['Meu time',()=>J&&modo!=='menu'&&time()],['Menu',()=>J&&modo!=='menu'&&menu()]];
+ const a=dialogo?[['Continuar ▶',avanca]]:modo==='batalha'?[['Ataque',()=>ataca(0)],['Habilidade',()=>ataca(1)],['Especial ★',assinatura],['Capturar',lanca],['Quadrado ⟳',()=>{if(!B||B.cap)return;const k=Object.keys(QD);B.q=k[(k.indexOf(B.q)+1)%3];msg(`Quadrado ${QD[B.q][0]}: ${qtd(B.q)}`)}],['Poção',pocaoBatalha],['Trocar',()=>troca()],...(J.turnos?[['Defender',defende]]:[]),fugir]:[...(J&&voador()?[[voando?'Pousar':'Montar',montar]]:[]),['Meu time',()=>J&&modo!=='menu'&&time()],['Menu',()=>J&&modo!=='menu'&&menu()]];
  $('acoes').replaceChildren(...a.map(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onpointerdown=e=>{e.preventDefault();f()};b.onkeydown=e=>{if(e.key==='Enter')f()};return b}));
 }
 function aperta(dx,dy){
@@ -643,23 +657,26 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 try{conta_=JSON.parse(localStorage.getItem('ponlons_conta'))}catch(e){}
 async function api(a,b={}){
  let r;try{r=await fetch('api/'+a,{method:'POST',headers:{'Content-Type':'application/json',Authorization:conta_?.token||''},body:JSON.stringify(b)})}catch(e){throw new Error('Sem conexão com o servidor.')}
- const d=await r.json();if(!r.ok){if(r.status===401){conta_=null;try{localStorage.removeItem('ponlons_conta')}catch(e){}}throw new Error(d.erro)}return d;
+ const d=await r.json().catch(()=>({erro:'O servidor está acordando. Tente de novo em um minuto.'}));if(!r.ok||d.erro){if(r.status===401){conta_=null;try{localStorage.removeItem('ponlons_conta')}catch(e){}}throw new Error(d.erro)}return d;
 }
 const tenta=async f=>{try{await f()}catch(e){msg(e.message)}};
 const liga=(id,f)=>{const e=$(id);if(e)e.onclick=()=>tenta(f)};
 const cada=(sel,f)=>$('janela').querySelectorAll(sel).forEach(b=>b.onclick=()=>tenta(()=>f(b)));
 async function servidores(){
  let ok=false;try{ok=(await (await fetch('api/ping')).json()).ponlons===1}catch(e){}
- if(!ok){abre('<button id="v">Voltar</button><h2>Servidores</h2><p>O modo online só funciona quando o jogo é aberto pelo endereço do seu servidor PONLONS. Hospede o pacote online e abra o link dele.</p>');$('v').onclick=()=>J?menu():inicio();return}
- if(!conta_){abre('<h2>Seu nome online</h2><input id="nm" maxlength="16" placeholder="Nome"><button id="ok">Criar conta</button> <button id="v">Voltar</button>');
+ if(!ok){abre('<button id="v">Voltar</button><h2>Servidores</h2><p>Aqui você cria servidores (Geração 1 ou 2), procura pelo nome, entra por convite, configura e troca Ponlons com amigos.</p><p><b>Neste link o online não funciona.</b> Abra o jogo pelo endereço do seu servidor PONLONS (o pacote online hospedado).</p>');$('v').onclick=()=>J?menu():inicio();return}
+ if(conta_)try{await api('lista')}catch(e){if(conta_)return msg(e.message)}
+ if(!conta_){ev?.close();ev=null;abre('<h2>Seu nome online</h2><input id="nm" maxlength="16" placeholder="Nome"><button id="ok">Criar conta</button> <button id="v">Voltar</button>');
   $('v').onclick=()=>menu();liga('ok',async()=>{conta_=await api('conta',{nome:$('nm').value});localStorage.setItem('ponlons_conta',JSON.stringify(conta_));await conecta();servidores()});return}
  await tenta(conecta);
  if(NET)return sala();
  abre(`<button id="v">Voltar</button><h2>Servidores</h2><div class="g"><button id="cr">Criar servidor</button><button id="am">Amigos</button></div>
- <h3>Entrar com código</h3><input id="cod" maxlength="6" placeholder="Código"><input id="sn" type="password" placeholder="Senha (se houver)"><button id="ec">Entrar</button>
- <h3>Públicos</h3><input id="bq" placeholder="Procurar pelo nome"><button id="bb">Procurar</button><div id="ls">Carregando...</div>`);
- $('v').onclick=menu;liga('cr',criar);liga('am',amigos);liga('ec',()=>entra({codigo:$('cod').value,senha:$('sn').value}));
- const listar=async()=>{const{servidores:l}=await api('lista',{busca:$('bq').value});$('ls').innerHTML=l.map(s=>`<p><b>${esc(s.nome)}</b> ${s.senha?'🔒':''}<br><small>${esc(s.desc)} · ${s.n}/${s.limite} jogadores · ${s.permanente?'permanente':'temporário'}</small><br><button data-e="${s.id}" data-s="${s.senha?1:''}" ${s.n>=s.limite?'disabled':''}>${s.n>=s.limite?'Cheio':'Entrar'}</button></p>`).join('')||'<p>Nenhum servidor público.</p>';
+ <h3>Meus servidores</h3><div id="meus">Carregando...</div><h3>Entrar com convite</h3><input id="cod" placeholder="Código ou link do convite"><input id="sn" type="password" placeholder="Senha (se houver)"><button id="ec">Entrar</button>
+ <h3>Procurar servidores</h3><input id="bq" placeholder="Digite o nome do servidor"><button id="bb">Procurar</button><div id="ls">Carregando...</div>`);
+ $('v').onclick=menu;liga('cr',criar);liga('am',amigos);liga('ec',()=>{const v=$('cod').value.trim(),m=v.match(/[?&]s=([0-9a-f]{6})/i);return entra({codigo:m?m[1]:v,senha:$('sn').value})});
+ const listar=async()=>{const{servidores:l,meus}=await api('lista',{busca:$('bq').value});
+  $('meus').innerHTML=(meus||[]).map(s=>`<p><b>${esc(s.nome)}</b> · Geração ${s.geracao} ${s.dono?'· você é o dono':''}<br><button data-meu="${s.id}">${s.dono?'Entrar e configurar':'Entrar'}</button></p>`).join('')||'<p>Nenhum ainda.</p>';
+  cada('[data-meu]',b=>entra({id:b.dataset.meu}));$('ls').innerHTML=l.map(s=>`<p><b>${esc(s.nome)}</b> ${s.senha?'🔒':''}<br><small><b>Geração ${s.geracao||1}</b> · ${esc(s.desc)} · ${s.n}/${s.limite} jogadores · ${s.permanente?'permanente':'temporário'}</small><br><button data-e="${s.id}" data-s="${s.senha?1:''}" ${s.n>=s.limite?'disabled':''}>${s.n>=s.limite?'Cheio':'Entrar'}</button></p>`).join('')||'<p>Nenhum servidor público.</p>';
   cada('[data-e]',b=>{if(b.dataset.s&&!$('sn').value){msg('Digite a senha no campo "Senha" e toque em Entrar de novo.');return}return entra({id:b.dataset.e,senha:$('sn').value})})};
  liga('bb',listar);tenta(listar);
  const convite=new URLSearchParams(location.search).get('s');if(convite)$('cod').value=convite;
@@ -667,16 +684,17 @@ async function servidores(){
 function criar(){
  abre(`<button id="v">Voltar</button><h2>Criar servidor</h2><input id="n" maxlength="30" placeholder="Nome"><input id="d" maxlength="120" placeholder="Descrição">
  <p><label><input type="checkbox" id="pu" checked> Público</label></p><p>Limite <input id="li" type="number" min="2" max="32" value="8"></p><input id="s" type="password" placeholder="Senha (opcional)">
+ <p>Geração <select id="ge">${Object.keys(GERACOES).map(n=>`<option value="${n}" ${+n===GER?'selected':''}>Geração ${n}: ${GERACOES[n].nome}</option>`).join('')}</select></p>
  <p>Início <select id="r"><option value="brisa">Vila Brisa</option><option value="pedra">Vila Pedra</option><option value="brasa">Vila Brasa</option><option value="lua">Vila Lua</option></select></p>
  <p><label><input type="checkbox" id="pe" checked> Permanente (continua sem você)</label><br><small>Temporário: é apagado quando você sai.</small></p><button id="ok">Criar e entrar</button>`);
- $('v').onclick=servidores;liga('ok',async()=>{const r=await api('criar',{nome:$('n').value,desc:$('d').value,publico:$('pu').checked,limite:+$('li').value,senha:$('s').value,regiao:$('r').value,permanente:$('pe').checked});await entra({id:r.id,codigo:r.codigo})});
+ $('v').onclick=servidores;liga('ok',async()=>{const r=await api('criar',{nome:$('n').value,desc:$('d').value,publico:$('pu').checked,limite:+$('li').value,senha:$('s').value,regiao:$('r').value,permanente:$('pe').checked,geracao:+$('ge').value});await entra({id:r.id,codigo:r.codigo})});
 }
 function conecta(){
  if(ev&&ev.readyState!==2)return ev.readyState===1?Promise.resolve():new Promise((ok,no)=>{ev.addEventListener('open',ok,{once:true});setTimeout(()=>no(new Error('Sem conexão.')),6000)});
  return new Promise((ok,no)=>{
   ev=new EventSource('api/eventos?t='+encodeURIComponent(conta_.token));
   const ao=(t,f)=>ev.addEventListener(t,e=>f(JSON.parse(e.data)));
-  ev.onopen=()=>{ok();if(NET)tenta(async()=>{const r=await api('entrar',{id:NET.id});adota(r.estado,r.ver);outrosDe(r.jogadores);msg('Reconectado.')})};
+  ev.onopen=()=>{ok();if(NET)tenta(async()=>{const r=await api('entrar',{id:NET.id});adota(r.estado,r.ver);msg('Reconectado.')})};
   ev.onerror=()=>{if(NET)msg('Conexão caiu. Reconectando...');no(new Error('Sem conexão.'))};
   ao('jogadores',outrosDe);
   ao('pos',p=>{if(outros[p.id])Object.assign(outros[p.id],p)});
@@ -691,32 +709,37 @@ let confirmaBox=false;
 function confirmaTela(texto,sim,nao){confirmaBox=true;abre(`<p>${texto}</p><div class="g"><button id="nao">Recusar</button><button id="sim">Aceitar</button></div>`);
  $('nao').onclick=()=>{confirmaBox=false;fecha();nao&&tenta(nao)};$('sim').onclick=()=>tenta(async()=>{await sim();confirmaBox=false})}
 function outrosDe(l){outros=Object.fromEntries(l.filter(p=>p.id!==conta_.id).map(p=>[p.id,p]));ultPos='';mostraChat()}
-function adota(estado,ver){if(!NET||!estado)return;NET.ver=ver;J=estado;J.at=lim(J.at,0,J.time.length-1);if(modo==='batalha'){B=null;modo='mundo'}botoes()}
+function adota(estado,ver){voando=false;if(!NET||!estado)return;NET.ver=ver;J=conserta(estado)||J;J.at=lim(J.at,0,J.time.length-1);if(modo==='batalha'){B=null;modo='mundo'}botoes()}
 async function entra(dados){
  if(modo==='batalha')return msg('Termine a batalha primeiro.');
  await conecta();const r=await api('entrar',dados);
  if(!NET)salva();
- NET={id:r.id,nome:r.nome,codigo:r.codigo,admin:r.admin,ver:r.ver,chat:r.chat};outrosDe(r.jogadores);
- dialogo=null;B=null;dentro=null;const ini={brisa:[345,1005],pedra:[345,465],brasa:[1215,465],lua:[345,135]}[r.regiao];wp={x:ini[0],y:ini[1]};
+ J=null;NET=null;usaGeracao(r.geracao||1);
+ autorizado=!!r.dono;NET={id:r.id,nome:r.nome,codigo:r.codigo,admin:r.admin,ver:r.ver,chat:r.chat};outrosDe(r.jogadores);
+ dialogo=null;B=null;dentro=null;voando=false;const ini={brisa:[345,1005],pedra:[345,465],brasa:[1215,465],lua:[345,135]}[r.regiao];wp={x:ini[0],y:ini[1]};
  $('chat').hidden=false;mostraChat();
- if(r.estado){J=r.estado;fecha();msg(`Você entrou em ${r.nome}. Código: ${r.codigo}`)}else{J=null;inicio(ini)}
+ if(r.estado){J=conserta(r.estado);fecha();msg(`Você entrou em ${r.nome}. Código: ${r.codigo}`)}else{J=null;inicio(ini)}
 }
-function deixa(){if(!NET)return;NET=null;outros={};confirmaBox=false;$('chat').hidden=true;B=null;dentro=null;dialogo=null;wp={x:345,y:1005};J=carrega();if(J){fecha()}else inicio()}
-async function sincroniza(){
- if(!NET||!J)return;sujo=true;if(sync_)return;sync_=true;
- try{while(sujo&&NET&&J){sujo=false;J.time.forEach(m=>m.u??=Math.random().toString(36).slice(2,12).padEnd(8,'0'));J.criador=false;const r=await api('sync',{estado:J,ver:NET.ver});if(r.conflito)adota(r.estado,r.ver);else if(NET)NET.ver=r.ver}}
- catch(e){msg(e.message);sujo=true}finally{sync_=false}
-}
-setInterval(()=>{if(!NET||!J)return;if(sujo)sincroniza();const p=JSON.stringify({x:Math.round(wp.x),y:Math.round(wp.y),d:dentro?dentro.n+1:0});if(p!==ultPos&&modo!=='batalha'){ultPos=p;api('pos',JSON.parse(p)).catch(()=>ultPos='')}},120);
+function deixa(){if(!NET)return;voando=false;NET=null;outros={};confirmaBox=false;$('chat').hidden=true;B=null;dentro=null;dialogo=null;wp={x:345,y:1005};usaGeracao(genLocal());J=conserta(carrega());if(J){fecha()}else inicio()}
+let fila_=Promise.resolve();
+function sincroniza(){sujo=true;return fila_=fila_.then(async()=>{
+ try{while(sujo&&NET&&J){sujo=false;J.time.forEach(m=>m.u??=Math.random().toString(36).slice(2,12).padEnd(8,'0'));const r=await api('sync',{estado:J,ver:NET.ver});if(r.conflito)adota(r.estado,r.ver);else if(NET)NET.ver=r.ver}}
+ catch(e){msg(e.message);sujo=true}
+})}
+setInterval(()=>{if(!NET||!J)return;if(sujo)sincroniza();const p=JSON.stringify({x:Math.round(wp.x),y:Math.round(wp.y),d:(dentro?dentro.n+1:0)+(voando?1000:nadando?2000:0)});if(p!==ultPos&&modo!=='batalha'){ultPos=p;api('pos',JSON.parse(p)).catch(()=>ultPos='')}},120);
 function mostraChat(){if(NET)$('log').innerHTML=`<small>${esc(NET.nome)} · ${Object.keys(outros).length+1} online</small><br>`+NET.chat.slice(-4).map(m=>`<b>${esc(m.nome)}:</b> ${esc(m.t)}`).join('<br>')}
-$('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value;$('ct').value='';if(NET)tenta(()=>api('chat',{texto:t}))};
+$('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();$('ct').value='';if(NET)tenta(()=>comando(t))};
+function trocaPorNome(){
+ abre(`<button id="v">Voltar</button><h2>Trocar Ponlons</h2><p>Escreva o nome de usuário do amigo. Ele precisa estar neste servidor.</p><input id="tn" maxlength="16" placeholder="Nome do amigo"> <button id="ok">Pedir troca</button>`);
+ $('v').onclick=fecha;liga('ok',async()=>{await sincroniza();await api('troca',{op:'pedir',nome:$('tn').value});fecha();msg('Pedido enviado. Aguarde o amigo aceitar.')});
+}
 function sala(){
  const adm=NET.admin;
- abre(`<button id="v">Voltar ao jogo</button><h2>${esc(NET.nome)}</h2><p>Código: <b>${NET.codigo}</b></p><a id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Jogue PONLONS comigo! ${location.origin+location.pathname}?s=${NET.codigo}`)}"><button>Convidar pelo WhatsApp</button></a> <button id="am">Amigos</button>
+ abre(`<button id="v">Voltar ao jogo</button><h2>${esc(NET.nome)}</h2><p>Código: <b>${NET.codigo}</b></p><button id="tp">Trocar pelo nome</button><br><a id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Jogue PONLONS comigo! ${location.origin+location.pathname}?s=${NET.codigo}`)}"><button>Convidar pelo WhatsApp</button></a> <button id="am">Amigos</button>
  <h3>Jogadores</h3>${Object.values(outros).map(p=>`<p><b>${esc(p.nome)}</b><br><button data-t="${p.id}">Trocar</button> <button data-d="${p.id}">Duelar</button>${adm?` <button data-x="${p.id}">Expulsar</button> <button data-b="${p.id}">Bloquear</button>`:''}</p>`).join('')||'<p>Só você por enquanto.</p>'}
  ${adm?`<h3>Administrar</h3><input id="n" placeholder="Novo nome"><input id="d" placeholder="Descrição"><label><input type="checkbox" id="pu" checked> Público</label><p>Limite <input id="li" type="number" min="2" max="32" value="8"></p><input id="s" type="password" placeholder="Nova senha"><label><input type="checkbox" id="ss"> Remover senha</label><p><button id="sv">Salvar</button> <button id="ap">Apagar servidor</button></p>`:''}
  <p><button id="sr">Sair do servidor</button></p>`);
- $('v').onclick=fecha;liga('am',amigos);
+ $('v').onclick=fecha;liga('am',amigos);liga('tp',trocaPorNome);
  cada('[data-t]',async b=>{await api('troca',{op:'pedir',alvo:b.dataset.t});fecha();msg('Pedido de troca enviado.')});
  cada('[data-d]',b=>escolheUm('Quem vai duelar?',async u=>{await api('duelo',{op:'pedir',alvo:b.dataset.d,u});fecha();msg('Desafio enviado.')}));
  cada('[data-x]',async b=>{await api('admin',{op:'expulsar',alvo:b.dataset.x});sala()});cada('[data-b]',async b=>{await api('admin',{op:'bloquear',alvo:b.dataset.b});sala()});
@@ -733,7 +756,9 @@ function telaTroca(d){
  if(d.pedido){if(modo==='batalha')return void tenta(sair);confirmaTela(`${esc(d.pedido)} quer trocar Ponlons.`,()=>api('troca',{op:'aceitar',k:d.k}),sair);return}
  abre(`<h2>Troca</h2><p>Você oferece: <b>${nomeP(d.meu)}</b></p><p>Você recebe: <b>${nomeP(d.dele)}</b></p><button id="es">Escolher meu Ponlon</button> ${d.meu&&d.dele?`<button id="ok">${d.ok?'Confirmado, aguardando':'Confirmar troca'}</button>`:''} <button id="ca">Cancelar</button>`);
  liga('es',()=>escolheUm('O que você oferece?',u=>api('troca',{op:'escolher',k:d.k,u})));
- liga('ok',()=>api('troca',{op:'confirmar',k:d.k,u:d.dele.u}));liga('ca',async()=>{await sair();fecha()});
+ liga('ok',()=>{const lado=(t,m)=>`<div class="card"><small>${t}</small>${card(m.id,`<small>Nv ${m.nv|0}</small>`)}</div>`;
+  abre(`<h2>Tem certeza?</h2><p>Depois de concluída, a troca não pode ser desfeita.</p><div class="g">${lado('Você entrega',d.meu)}${lado('Você recebe',d.dele)}</div><div class="g"><button id="vt">Voltar</button><button id="sim2">Sim, trocar</button></div>`);
+  liga('vt',()=>telaTroca(d));liga('sim2',async()=>{await api('troca',{op:'confirmar',k:d.k,u:d.dele.u});fecha();msg('Confirmado. Aguardando o outro jogador.')})});liga('ca',async()=>{await sair();fecha()});
 }
 function telaDuelo(d){
  if(d.fim){confirmaBox=false;fecha();msg(d.fim);return}
@@ -761,9 +786,1124 @@ function quadro(){
  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.v--;x.fillStyle=p.k;x.fillRect(p.x,p.y,4,4)}
  parts=parts.filter(p=>p.v>0);
 }
-function loop(n){ac+=Math.min(100,n-ant);ant=n;while(ac>=16.6){quadro();ac-=16.6}requestAnimationFrame(loop)}
-J=carrega();if(J){J.moedas??=100;J.quads??={prata:0,ouro:0};J.pocoes??=2;J.vistos??={};J.vencidos??={};J.turnos??=true;J.criador??=false;J.usados??={};J.missoes??={};J.vit??=0;J.capt??=0;J.time.forEach(m=>evolui(m));salva()}botoes();
-if(J){modo='mundo';botoes();msg('Jogo carregado. Você está na Vila Brisa.')}else inicio();
-requestAnimationFrame(loop);
+let falhas=0;
+function loop(n){requestAnimationFrame(loop);ac+=Math.min(100,n-ant);ant=n;
+ try{while(ac>=16.6){ac-=16.6;quadro()}falhas=0}
+ catch(e){ac=0;console.error(e);x.setTransform?.(2,0,0,2,0,0);if(++falhas===5)socorro(e)}
+}
+const localStorage_=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const genLocal=()=>{try{return +localStorage.getItem('ponlons_gen')||1}catch(e){return 1}};
+function iniciar(){
+usaGeracao(genLocal());
+const primeira=!localStorage_('ponlons_gen')&&!localStorage_('ponlons1');
+J=conserta(carrega());if(J){J.moedas??=100;J.quads??={prata:0,ouro:0};J.pocoes??=2;J.vistos??={};J.vencidos??={};J.turnos??=true;J.criador??=false;J.usados??={};J.missoes??={};J.vit??=0;J.capt??=0;J.time.forEach(m=>evolui(m));salva()}botoes();
+if(J){modo='mundo';botoes();msg(`Jogo carregado (Geração ${GER}).`)}else if(primeira)telaGeracao();else inicio();
+ requestAnimationFrame(loop);
+}
+</script>
+<script>
+/* ===== EXPANSÃO 1: 200 Ponlons orgânicos (20 famílias x 10) ===== */
+// [plano do corpo, tipos (10), golpe básico, onde vive, nomes (10)]
+const FAM=[
+['raposa','fogo,fogo,fogo,sombrio,sombrio,fantasma,luz,luz,gelo,gelo','Mordida Ligeira','entre raízes mornas','Cinzelo,Brasurra,Vulpira,Umbrelo,Noitiz,Espreitora,Solzim,Auralis,Nevisco,Geadora'],
+['serpente','veneno,veneno,veneno,agua,agua,dragao,terra,terra,planta,planta','Bote','enrolado em galhos úmidos','Silvim,Peçonhaz,Viperosa,Riacinho,Meandro,Leviarco,Arenzo,Dunvora,Cipozim,Lianaja'],
+['passaro','voador,voador,voador,fogo,fogo,luz,raio,raio,gelo,gelo','Bicada','em ninhos no alto','Penugo,Alvoreco,Ventarau,Faisquim,Pirorum,Fenilume,Piustro,Trovoar,Friopio,Albatrino'],
+['tartaruga','metal,metal,metal,agua,agua,terra,planta,planta,gelo,gelo','Cascada','devagar pelas margens','Parafim,Blindaco,Fortaleço,Concholo,Marescudo,Penhascudo,Musguim,Jardineço,Glacito,Iceberto'],
+['peixe','agua,agua,agua,raio,raio,metal,veneno,veneno,luz,luz','Rabanada','nadando no ar e na água','Barbelo,Correnteza,Maremau,Choquim,Enguiaz,Sardaço,Baiacuo,Espinhudo,Lumbari,Faroleço'],
+['cervo','planta,planta,fada,luz,luz,luz,gelo,gelo,terra,terra','Galhada','nas clareiras silenciosas','Corcim,Galhardo,Floracervo,Raiozim,Galhaluz,Aurorço,Flocorno,Cristalce,Saltarro,Montaraz'],
+['besouro','inseto,inseto,metal,metal,metal,lutador,fogo,fogo,raio,raio','Chifrada','debaixo de folhas caídas','Besouco,Carapaz,Ferrobico,Limalho,Aceiro,Titanela,Brasouro,Forjinho,Zunelo,Voltaro'],
+['mariposa','inseto,fada,fada,psiquico,psiquico,luz,gelo,gelo,veneno,sombrio','Asa Cortante','perto de qualquer lampião','Casulim,Veluda,Sedalina,Sonhosa,Mentasa,Luzidia,Brumela,Nevasca,Toxiela,Breuma'],
+['sapo','agua,veneno,veneno,planta,planta,lutador,raio,agua,terra,terra','Linguada','nos charcos','Girinho,Coaxaz,Brejudo,Vitorim,Regaliz,Kungapo,Pulsapo,Aguaceiro,Lodito,Lamaçal'],
+['felino','raio,raio,veloz,veloz,veloz,sombrio,fogo,lutador,luz,psiquico','Arranhada','caçando sombras no capim','Miustro,Eletrigre,Velocino,Disparelo,Relampuma,Penumbrix,Bragato,Panterruda,Clarigato,Misteriaz'],
+['dragao','dragao,dragao,dragao,metal,metal,fogo,gelo,gelo,luz,sombrio','Garrada','em cavernas antigas','Dragonilho,Escamaur,Wyrmal,Ferrodraco,Açodrax,Magmiro,Boreazul,Invernax,Celestrax,Abissal'],
+['medusa','agua,agua,psiquico,psiquico,fantasma,fantasma,raio,veneno,luz,fada','Chicotada','flutuando onde há neblina','Gelatim,Ondulume,Mentafloat,Cismar,Vaporim,Espectrela,Teslinha,Urtigaz,Lamparina,Bailara'],
+['urso','normal,normal,lutador,lutador,gelo,gelo,terra,metal,planta,fogo','Patada','em tocas quentinhas','Ursito,Bonachão,Pugnurso,Muralho,Polarim,Nevurso,Tocaço,Bigorno,Melgueiro,Brasurso'],
+['coruja','psiquico,sombrio,fantasma,luz,luz,metal,voador,voador,gelo,normal','Rasante','vigiando a noite','Curioto,Sapiensa,Assombruja,Vigilume,Oraculuz,Relojuja,Plumante,Altivolo,Nivuja,Pacorno'],
+['escorpiao','veneno,veneno,terra,terra,metal,metal,fogo,sombrio,raio,dragao','Ferroada','sob a areia','Pinçudo,Aguilhaz,Areiano,Desertor,Cromalho,Serrilha,Lavrão,Tocaiano,Faiscorpo,Draguilhão'],
+['morcego','sombrio,sombrio,sombrio,veneno,veneno,fantasma,psiquico,dragao,voador,raio','Guincho','de cabeça para baixo em grutas','Orelhito,Noctis,Vampirumo,Muriço,Pestasa,Ecoalma,Sonarim,Quiroraco,Planeio,Ultrassom'],
+['caranguejo','agua,agua,agua,metal,metal,terra,lutador,fogo,gelo,luz','Tesourada','nas pedras da costa','Siriguito,Pinçamar,Rochaguejo,Latão,Cromaranha,Pedreguejo,Boxiri,Fervilha,Gelaguejo,Perolume'],
+['cavalo','fogo,fogo,veloz,veloz,luz,luz,gelo,fada,planta,sombrio','Coice','galopando pelos planaltos','Potrilho,Crinardente,Galopim,Ventoupa,Alvacorne,Unilume,Cristrote,Encantrote,Capinhoto,Pesadelão'],
+['broto','planta,planta,planta,fada,fada,veneno,luz,terra,inseto,gelo','Raizada','fingindo ser um arbusto','Mudinha,Arbustão,Bosqueiro,Petalim,Floresia,Cogutóxi,Girassolar,Tronquilho,Folhaneta,Azevinho'],
+['espirito','fantasma,fantasma,sombrio,luz,luz,psiquico,fogo,gelo,metal,raio','Sopro','em ruínas esquecidas','Vultelho,Assustalma,Breuvor,Faulho,Serafino,Visionel,Fogofátuo,Friagem,Sinoalma,Estalim']];
+const habitos=['coleciona sementes brilhantes','só dorme depois de ouvir a chuva','imita os sons que escuta','divide comida com quem está triste','desenha círculos no chão quando pensa','desafia o próprio reflexo','guarda uma pedrinha da sorte','acorda antes de todo mundo','se esconde para pregar sustos','acompanha viajantes perdidos'];
+const temperos=['Valente','Sereno','Arisco','Carinhoso','Orgulhoso','Curioso','Teimoso','Sapeca','Sábio','Sonhador'];
+FAM.forEach((f,k)=>{const tipos=f[1].split(','),nomes=f[4].split(',');for(let i=0;i<10;i++){const id=`q_${k}_${i}`;novos[id]=S[id]=[nomes[i],tipos[i]]}});
+const infoQ=id=>{const[,k,i]=id.split('_').map(Number);return{k,i,f:FAM[k]}};
+const ESTAGIO=[1,2,3,1,2,3,1,2,1,2];
+// linhas: 0>1>2 (nível), 3>4 (nível) >5 (joia), 6>7 (amizade), 8>9 (ambiente)
+const EVO={0:[1,'nivel',14],1:[2,'nivel',28],3:[4,'nivel',12],4:[5,'joia'],6:[7,'amizade',6],8:[9,'ambiente']};
+const comoEvolui=id=>{if(!id.startsWith('q_'))return'';const{i}=infoQ(id),e=EVO[i];if(!e)return'Forma final da linha.';return`Evolui ${{nivel:`no nível ${e[2]}`,joia:`com uma joia de ${T[S[id][1]][0]}`,amizade:`após ${e[2]} vitórias juntos (amizade)`,ambiente:'ao vencer uma batalha no território da família'}[e[1]]}.`};
+const evoBase=evolui;
+evolui=function(m,joia){
+ if(!m.id.startsWith('q_'))return evoBase(m,joia);
+ const{k,i}=infoQ(m.id),e=EVO[i];if(!e)return'';
+ const pode=e[1]==='nivel'?m.nv>=e[2]:e[1]==='joia'?joia:e[1]==='amizade'?(m.am||0)>=e[2]:B&&regiao()&&regiao().fam.includes(k);
+ if(!pode)return'';const antes=S[m.id][0];m.id=`q_${k}_${e[0]}`;m.hp=maxhp(m);J.vistos[m.id]=1;return` ${antes} evoluiu para ${S[m.id][0]}!`;
+};
+const forteBase=forte;forte=id=>id.startsWith('q_')?ESTAGIO[infoQ(id).i]>1:forteBase(id);
+const fichaBase=ficha;
+ficha=id=>{const b=fichaBase(id);if(!id.startsWith('q_'))return{...b,hab:`${b.hab} · ${golpeDe(id).nome}`};const{k,i,f}=infoQ(id);
+ return{...b,jeito:temperos[(i+k)%10].toLowerCase(),historia:`${S[id][0]} vive ${f[3]} e ${habitos[(i+k*3)%10]}. ${comoEvolui(id)}`,hab:`${f[2]} · ${hab[S[id][1]]} · ${golpeDe(id).nome}`}};
+
+/* desenho orgânico com curvas (coordenadas de -50 a 50) */
+// cada plano: atrás, corpo, frente, [olho x, y, tamanho, separação]
+const PLANOS={
+raposa:{a:['M14 22C40 34 52 6 40-22C38-6 30 4 14 6Z|c','M40-22C46-12 46 0 40 6C34-2 36-14 40-22Z|l'],b:'M-6-30C-2-40 6-44 16-46C14-34 18-28 16-20C26-10 20 2 10 6C24 14 24 34 16 40L4 40C8 30 0 28-4 40L-18 40C-22 28-18 14-12 6C-30 4-34-10-28-20C-32-30-32-40-30-46C-20-42-16-36-12-30C-10-31-8-31-6-30Z',f:['M-28-14C-20-2-4-2 8-14C6 4-4 10-10 8C-20 8-26-2-28-14Z|l','M-30-46C-24-42-22-37-21-32C-26-32-29-36-30-46Z|d','M16-46C10-42 8-37 7-32C12-32 15-36 16-46Z|d','M-13-7C-10-10-6-10-3-7C-5-3-11-3-13-7Z|e'],o:[-8,-17,5,17]},
+serpente:{a:['M10 34C36 44 52 24 40 8C36 22 24 24 14 20Z|d'],b:'M-12-40C8-46 22-30 14-14C8-4-6 0 4 8C24 8 36 24 24 36C10 48-30 46-34 30C-36 18-24 14-14 18C-28 8-22-6-10-12C0-18-4-22-14-20C-32-18-40-36-12-40Z',f:['M-28 30C-14 40 12 40 24 30C16 44-18 46-28 30Z|l','M-8-6C-16 4-12 12 0 14C-10 6-6 0 2-4Z|l','M-30-22L-44-18L-36-23L-45-29L-30-27Z|a'],o:[-18,-31,5,14]},
+passaro:{asa:'M10-2C30-30 46-26 50-14C42-14 44-6 36-6C40 2 32 6 26 4C28 12 16 14 8 12Z',a:['M6 26C20 34 34 30 44 42C28 40 30 48 14 40Z|d'],b:'M-4-38C14-40 22-24 16-10C28 4 24 28 6 34C-14 40-28 22-22 6C-24-2-22-8-18-12C-26-24-20-38-4-38Z',f:['M-18 8C-10 26 6 28 14 14C14 32-14 40-18 8Z|l','M-22-20C-30-20-38-16-40-10C-30-12-26-10-20-9Z|a','M-10 34L-14 46M-10 34L-6 46M6 33L4 46M6 33L12 45|t'],o:[-10,-23,5,15]},
+tartaruga:{a:['M-30 20C-40 26-40 38-30 40L-18 38L-18 24Z|l','M26 22C40 24 42 38 32 40L20 38Z|l','M32 16C42 14 48 20 48 24C42 24 38 24 32 24Z|l'],b:'M-22 24C-30-8-4-30 16-26C34-22 44 0 38 24C20 36-6 36-22 24Z',f:['M-6-18C6-24 18-18 20-6C14 4 0 4-6-4C-10-8-10-14-6-18Z|l','M18-2C30-4 36 6 34 16C26 20 18 14 18-2Z|l','M-14 6C-4 4 8 10 8 24C-4 28-16 22-14 6Z|l','M-18 8C-22-8-44-12-46 4C-48 20-34 26-20 20Z|c'],o:[-37,3,4.5,13]},
+peixe:{a:['M20 0C34-4 40-24 50-22C44-8 44 6 50 24C38 22 32 6 20 8Z|d','M-6-20C0-40 20-40 24-32C14-30 14-22 12-16Z|a','M-4 20C0 34 14 36 20 32C12 28 12 24 10 18Z|a'],b:'M-42 2C-36-20-8-30 12-18C22-12 28-4 30 2C26 14 8 26-12 24C-30 22-40 14-42 2Z',f:['M-40 6C-26 24 6 24 24 8C8 34-32 28-40 6Z|l','M-8 2C4-2 10 8 6 16C0 12-6 10-8 2Z|a','M-41 6C-36 8-32 8-30 6|t'],o:[-27,-6,6,14]},
+cervo:{a:['M18 4C30 0 34 6 32 12C26 12 22 10 18 12Z|l'],b:'M-20-22C-24-34-10-40-2-32C4-34 10-34 14-30C8-24 4-22 2-18C4-8 8-4 16-2C32-2 30 14 26 20L28 44L20 44L16 24C8 28 0 28-4 26L-6 44L-14 44L-14 20C-20 12-20 0-16-8C-30-6-36-16-20-22Z',f:['M-12-34C-16-44-26-42-28-50C-20-48-18-50-18-52C-14-46-10-46-8-36Z|a','M-4-34C0-44 10-42 12-50C16-44 12-40 4-32Z|a','M-10 0C-4 8 0 16-4 24C-12 18-14 8-10 0Z|l','M-30-14C-26-18-22-16-22-12C-26-10-30-10-30-14Z|e'],o:[-15,-23,4,12]},
+besouro:{a:['M-22 26L-36 40M-4 30L-6 44M16 28L28 42M30 16L44 26|t'],b:'M-20-12C-4-34 34-28 40 2C42 26 18 36-6 32C-24 28-30 6-20-12Z',f:['M6-25C2-6 6 14 14 32|t','M-6-18C4-22 0-10-8-8C-12-10-10-16-6-18Z|l','M-20-12C-36-10-44 6-36 20C-24 28-10 16-20-12Z|d','M-34-6C-44-20-44-34-34-44C-34-32-30-28-24-30C-32-24-32-14-26-8Z|a'],o:[-31,6,4.5,12]},
+mariposa:{asa:'M8-6C24-44 52-40 48-14C46-2 34 2 26 2C44 6 44 30 30 34C18 36 10 22 8 10Z',marcaAsa:1,a:[],b:'M0-24C10-24 14-14 10-6C16 6 14 30 0 40C-14 30-16 6-10-6C-14-14-10-24 0-24Z',f:['M-8 12C-2 16 2 16 8 12M-8 22C-2 26 2 26 8 22|t','M-4-22C-8-36-18-42-24-38C-20-38-12-34-8-20Z|a','M4-22C8-36 18-42 24-38C20-38 12-34 8-20Z|a','M-10-6C-6 0 6 0 10-6C8 6-8 6-10-6Z|l'],o:[-5,-13,4,10]},
+sapo:{a:['M-22 22C-44 14-48 36-36 40L-12 40Z|d','M22 22C44 14 48 36 36 40L12 40Z|d'],b:'M-32-6C-42-26-18-36-12-20C-4-24 6-24 12-20C18-36 42-26 32-6C42 14 30 36 0 36C-30 36-42 14-32-6Z',f:['M-24 12C-14 38 14 38 24 12C10 20-10 20-24 12Z|l','M-22 4C-8 14 8 14 22 4|t','M-18 26L-24 42L-14 40L-12 42L-10 30M18 26L24 42L14 40L12 42L10 30|t'],o:[-21,-18,7,42]},
+felino:{a:['M18 26C40 34 46 14 38 2C34-6 40-16 48-12C44-28 24-18 30 0C34 12 28 18 16 14Z|c'],b:'M-24-20C-28-32-26-42-24-44C-18-40-14-36-12-32C-4-34 2-34 8-32C12-38 18-42 22-44C24-36 22-28 20-20C28-8 20 2 10 4C22 12 24 32 18 40L6 40L2 26L-4 40L-18 40C-22 28-18 12-10 4C-24 2-32-8-24-20Z',f:['M-10 8C-4 14 4 14 8 8C8 22-8 24-10 8Z|l','M-4-12C-2-14 2-14 4-12L0-8Z|d','M-6-6C-4-3-1-3 0-7C1-3 4-3 6-6|t','M-14-10L-34-13M-14-6L-32-2M14-10L34-13M14-6L32-2|t','M36 2C32-6 36-12 44-11C42-6 44-2 36 2Z|a'],o:[-10,-19,5,19]},
+dragao:{asa:'M8-4C18-36 40-44 50-34C40-32 46-22 38-20C44-12 36-8 30-10C32 0 20 2 12 8Z',a:['M16 24C30 40 48 30 44 14L50 8L38 6L36 16C36 28 26 24 18 14Z|c'],b:'M-30-28C-24-40-8-40-2-30C6-24 4-16 0-12C16-8 24 8 20 22C22 30 20 36 24 40L8 40L4 30L-6 40L-20 40C-14 30-16 24-18 16C-20 4-16-6-12-12C-24-10-40-14-38-22C-38-26-34-28-30-28Z',f:['M-10-6C-18 6-16 24-6 30C4 24 2 6-10-6Z|l','M-12 6L-1 8M-13 16L0 17|t','M-14-37C-12-50-2-50 4-46C-4-44-4-40-4-34Z|a','M16-4L24-10L22 4L30 2L24 14|t','M-34-20C-32-22-30-20-32-18Z|d'],o:[-19,-28,4.5,13]},
+medusa:{a:['M-22 4C-32 20-14 26-26 44M-8 8C-16 24 2 30-8 46M8 8C0 24 20 30 10 46M22 4C14 20 34 26 26 42|k'],b:'M-34 4C-40-24-18-40 0-40C18-40 40-24 34 4C28 12 22 2 16 10C10 16 4 4 0 8C-6 14-12 14-16 8C-22 2-28 14-34 4Z',f:['M-24-22C-18-34-4-36 2-34C-8-30-18-26-20-16C-24-14-26-18-24-22Z|l','M-6 0C-2 5 4 5 8 0|t'],o:[-11,-12,6,22]},
+urso:{a:[],b:'M-28-24C-40-32-30-46-18-38C-6-46 8-46 18-38C30-46 40-32 28-24C32-14 28-4 22 0C36 6 38 28 28 34C32 40 28 44 16 42L8 34L-8 34L-16 42C-28 44-32 40-28 34C-38 28-36 6-22 0C-28-4-32-14-28-24Z',f:['M-12-14C-8-22 8-22 12-14C14-4-14-4-12-14Z|l','M-4-15C-2-18 2-18 4-15L0-11Z|d','M0-11L0-8M-5-7C-2-4 2-4 5-7|t','M-16 10C-8 2 8 2 16 10C18 28-18 28-16 10Z|l','M-28 6C-34 14-32 24-24 26M28 6C34 14 32 24 24 26|t'],o:[-11,-25,4.5,22]},
+coruja:{asa:'M20-6C40-4 46 18 38 34C34 26 30 30 28 24C24 28 20 22 20 16Z',a:[],b:'M-30-44C-18-38-10-36 0-36C10-36 18-38 30-44C28-32 30-24 28-18C36 0 32 36 0 40C-32 36-36 0-28-18C-30-24-28-32-30-44Z',f:['M0-30C-10-34-28-30-26-14C-24 0-4 0 0-10C4 0 24 0 26-14C28-30 10-34 0-30Z|l','M-5-10C-2-12 2-12 5-10L0 0Z|a','M-14 12Q-10 18-6 12Q-2 18 2 12Q6 18 10 12M-10 22Q-6 28-2 22Q2 28 6 22|t','M-12 40L-14 47L-8 42L-4 47L-4 40M12 40L14 47L8 42L4 47L4 40|t'],o:[-12,-16,7,24]},
+escorpiao:{a:['M14 8C44 4 48-28 28-40C18-46 8-38 12-28L20-32C20-36 26-36 30-32C40-20 32-6 12-4Z|c','M12-30L4-18L18-24Z|a','M-10 30L-22 44M2 32L0 46M14 30L22 44M24 24L38 36|t'],b:'M-20 8C-12-6 18-6 28 10C32 26 14 36-6 32C-22 30-28 18-20 8Z',f:['M-2-2C4 8 4 22-2 32M12-1C18 10 18 20 12 30|t','M-18 10C-30 8-34-2-30-10C-40-8-48-18-42-30C-40-20-34-20-32-22C-30-30-22-32-18-28C-26-24-22-16-20-14C-16-6-16 2-10 6Z|c','M-22 24C-34 26-40 34-36 44C-32 36-28 36-24 40C-18 36-18 30-14 26Z|c'],o:[-13,13,4.5,13]},
+morcego:{asa:'M10-10C22-34 42-34 50-22C44-18 46-10 46-4C40-10 34-8 34 2C28-6 22-2 22 8C18 0 12 4 10 8Z',a:[],b:'M-14-20C-24-30-24-46-20-50C-12-44-8-34-6-28C-2-29 2-29 6-28C8-34 12-44 20-50C24-46 24-30 14-20C22-8 18 20 0 30C-18 20-22-8-14-20Z',f:['M-17-42C-13-38-11-34-10-29C-14-30-17-35-17-42ZM17-42C13-38 11-34 10-29C14-30 17-35 17-42Z|l','M-8 2C-4 8 4 8 8 2C8 18-8 18-8 2Z|l','M-6-4C-2 0 2 0 6-4M-3-2L-2 3L-1-1M3-2L2 3L1-1|t','M-6 28L-9 40M6 28L9 40|t'],o:[-7,-14,4.5,14]},
+caranguejo:{a:['M-22 22L-40 30L-44 42M-16 28L-26 40L-26 46M22 22L40 30L44 42M16 28L26 40L26 46|t'],b:'M-30 8C-26-16 26-16 30 8C34 26 14 34 0 34C-14 34-34 26-30 8Z',f:['M-26 2C-34-4-40-10-38-18C-52-20-52-42-36-46C-40-34-34-30-30-34C-26-40-18-38-20-28C-22-20-28-18-30-16C-28-10-22-6-18-4Z|c','M26 2C34-4 40-10 38-18C52-20 52-42 36-46C40-34 34-30 30-34C26-40 18-38 20-28C22-20 28-18 30-16C28-10 22-6 18-4Z|c','M-18 18C-6 30 6 30 18 18C10 36-10 36-18 18Z|l','M-8 14C-3 19 3 19 8 14|t'],o:[-10,0,5.5,20]},
+cavalo:{a:['M24 6C44 0 48 20 42 36C40 24 36 30 32 22C32 30 24 28 22 18Z|a'],b:'M-30-24C-22-36-12-36-6-32L-4-44L4-32C14-24 16-12 14-4C30-4 32 12 28 20L32 44L24 44L18 26C10 30 2 30-4 28L-8 44L-16 44L-14 20C-20 10-18 2-12-6C-16-8-20-10-22-8C-32-2-42-14-30-24Z',f:['M2-36C16-38 18-28 14-24C24-22 22-12 16-10C24-6 22 4 12 2C12-12 8-26 2-36Z|a','M-34-16C-31-18-28-16-30-13Z|d','M-16 44L-8 44M24 44L32 44|t'],o:[-17,-23,4,12]},
+broto:{a:['M-20 8C-44 10-50-10-44-20C-40-8-30-10-18-2Z|p','M20 8C44 10 50-10 44-20C40-8 30-10 18-2Z|p','M0-22C-6-40-24-46-34-38C-22-38-18-22-4-18Z|p','M0-22C4-44 24-48 34-42C22-38 20-22 4-18Z|p'],b:'M-22-6C-18-24 18-24 22-6C28 10 22 26 26 36C20 34 18 44 10 38C6 46-6 46-10 38C-18 44-20 34-26 36C-22 26-28 10-22-6Z',f:['M-12 14C-6 6 6 6 12 14C14 30-14 30-12 14Z|l','M-6 8C-2 13 2 13 6 8|t','M0-30C-8-40 0-48 0-50C8-44 10-38 0-30Z|a'],o:[-9,-4,5,18]},
+espirito:{a:['M-28 6C-48 4-48 22-40 26C-40 18-32 18-24 18ZM28 6C48 4 48 22 40 26C40 18 32 18 24 18Z|l'],b:'M0-46C6-34 28-30 28-4C28 14 20 22 24 34C14 30 16 46 4 44C8 38-4 36-6 44C-16 46-10 30-24 36C-18 24-28 14-28-4C-28-28-6-30 0-46Z',f:['M-18-14C-14-26-4-28 0-34C2-26 14-24 18-14C8-18-8-18-18-14Z|l','M-6 6C-3 14 3 14 6 6Z|d'],o:[-10,-6,5.5,20]}};
+const misturaCor=(h,k)=>'#'+[1,3,5].map(i=>{const v=parseInt(h.slice(i,i+2),16);return Math.round(k>0?v+(255-v)*k:v*(1+k)).toString(16).padStart(2,'0')}).join('');
+const cacheP={},pt=d=>cacheP[d]??=new Path2D(d);
+function bichoQ(c,id,px,py,r,f,branco,alt){
+ let k,i,P,est;if(alt)({k,i,P,est}=alt);else{const q=infoQ(id);k=q.k;i=q.i;P=PLANOS[q.f[0]];est=ESTAGIO[i]}const tp=S[id][1];
+ const base=branco?'#ffffff':alt?.cor||misturaCor(T[tp][1],[0,-.12,-.22,.14,0,-.16,.08,-.1,.2,-.05][i]);
+ const cor={c:base,d:misturaCor(base,-.38),l:misturaCor(base,.55),a:['#ffd45c','#ff7b9c','#7ae0ff','#b6f26b','#ffffff','#c79bff','#ff9a3d','#5eead4','#fca5a5','#fde047'][(i*3+k)%10],p:'#63c25a',e:'#ffffff'};
+ const s=r/38*(.9+est*.1),anda=Math.sin(t/16+px*.05);
+ c.save();c.translate(px,py+anda*r*.07);c.scale(f*s,s);
+ c.fillStyle='rgba(0,0,0,.22)';c.fill(pt('M-34 46C-34 40 34 40 34 46C34 52-34 52-34 46Z'));
+ c.lineJoin='round';c.lineCap='round';c.lineWidth=2.4;c.strokeStyle='#1b1a2e';
+ const traco=(d,cl)=>{if(cl==='t'){c.stroke(pt(d));return}if(cl==='k'){c.lineWidth=7;c.stroke(pt(d));c.lineWidth=3.6;c.strokeStyle=cor.l;c.stroke(pt(d));c.strokeStyle='#1b1a2e';c.lineWidth=2.4;return}c.fillStyle=cor[cl];c.fill(pt(d));c.stroke(pt(d))};
+ if(P.asa||(est===3&&!alt))for(const lado of[-1,1]){const d=P.asa||'M10-4C26-32 44-30 50-18C38-18 40-6 28-4C32 6 18 8 10 6Z';c.save();c.scale(lado,1);if(est>1||P.asaGrande)c.scale(1.12,1.12);c.rotate(Math.sin(t/(P.asa?7:14))*.14);const g=c.createLinearGradient(10,-20,50,20);g.addColorStop(0,cor.d);g.addColorStop(1,cor.a);c.fillStyle=g;c.fill(pt(d));c.stroke(pt(d));if(P.marcaAsa){c.fillStyle=cor.l;c.fill(pt('M30-22C36-28 44-22 38-14C32-10 26-16 30-22Z'));c.fill(pt('M28 16C34 12 36 24 28 26C22 24 22 18 28 16Z'))}c.restore()}
+ c.save();c.rotate(Math.sin(t/22+k)*.04);for(const a of P.a)traco(...a.split('|'));c.restore();
+ const g=c.createRadialGradient(-14,-20,2,0,0,58);g.addColorStop(0,cor.l);g.addColorStop(.45,base);g.addColorStop(1,cor.d);c.fillStyle=g;c.fill(pt(P.b));
+ /* marcas presas dentro do corpo */
+ c.save();c.clip(pt(P.b));c.globalAlpha=.75;const m=P.escamas||P.pelo?-1:(i+k)%5;c.strokeStyle=c.fillStyle=m%2?cor.d:cor.a;c.lineWidth=4;
+ if(m===0)for(let n=0;n<4;n++)c.stroke(pt(`M-50 ${-14+n*15}C-20 ${-30+n*15} 14 ${2+n*15} 50 ${-16+n*15}`));
+ if(m===1)for(const[a,b]of[[-12,18],[16,4],[10,26],[-20,-2],[22,-18]])c.fill(pt(`M${a} ${b}c6-5 12 0 8 6c-3 6-11 3-8-6z`));
+ if(m===2)c.fill(pt('M-50 20C-28 6-16 32 0 16C16 2 28 30 50 12L50 60L-50 60Z'));
+ if(m===3){c.stroke(pt('M14-40C2-16 28-4 8 12C-6 24 14 34 2 50'));c.stroke(pt('M30-20C20-8 34 4 24 16'))}
+ if(m===4)for(let n=0;n<6;n++)c.stroke(pt(`M${-34+n*13} 40q3-14 12-16`));
+ if(P.escamas){c.strokeStyle=cor.d;c.lineWidth=1.3;for(let b=-18;b<34;b+=9)for(let a=-12+(b%2?5:0);a<34;a+=10){c.beginPath();c.arc(a,b,5,-.9,.9);c.stroke()}}
+ if(P.pelo==='pintas'){c.strokeStyle=cor.d;c.lineWidth=2.6;for(const[a,b]of[[-4,6],[10,-2],[20,10],[8,18],[-14,14],[22,24],[0,-20]]){c.beginPath();c.arc(a,b,3.2,.6,5.6);c.stroke()}}
+ if(P.pelo==='listras'){c.fillStyle=cor.d;for(const d of['M-50 0L-18 6L-50 12Z','M-50 18L-20 24L-50 30Z','M50-2L16 4L50 12Z','M50 18L18 24L50 30Z','M-6-44L0-24L6-44Z'])c.fill(pt(d))}
+ c.restore();c.lineWidth=2.4;c.strokeStyle='#1b1a2e';c.stroke(pt(P.b));
+ for(const a of P.f)traco(...a.split('|'));
+ const[ox,oy,or,sep]=P.o,pisca=(t+i*23+k*7)%180<7;
+ for(const ex of[ox,ox+sep]){if(pisca){c.stroke(pt(`M${ex-or} ${oy}Q${ex} ${oy+or*.7} ${ex+or} ${oy}`));continue}
+  c.fillStyle='#fff';c.beginPath();c.ellipse(ex,oy,or*.95,or*1.15,0,0,7);c.fill();c.stroke();c.fillStyle=misturaCor(cor.a,-.55);c.beginPath();c.ellipse(ex,oy+1,or*.62,or*.82,0,0,7);c.fill();c.fillStyle='#fff';c.beginPath();c.arc(ex-or*.2,oy-or*.35,or*.28,0,7);c.fill();
+  if([0,4].includes(i%5)&&est>1)c.stroke(pt(`M${ex-or*1.3} ${oy-or*(ex===ox?1.8:1.2)}L${ex+or*1.3} ${oy-or*(ex===ox?1.2:1.8)}`))}
+ /* adereços de evolução */
+ const topo=oy-or-9,cx=ox+sep/2;
+ if(est>=2){c.fillStyle=cor.a;const d=[`M${cx-9} ${topo}C${cx-14} ${topo-14} ${cx-2} ${topo-10} ${cx} ${topo-18}C${cx+2} ${topo-8} ${cx+15} ${topo-14} ${cx+8} ${topo}Z`,`M${cx} ${topo}C${cx-16} ${topo-4} ${cx-12} ${topo-18} ${cx} ${topo-10}C${cx+12} ${topo-18} ${cx+16} ${topo-4} ${cx} ${topo}Z`,`M${cx-10} ${topo}Q${cx-2} ${topo-24} ${cx+12} ${topo-16}Q${cx} ${topo-14} ${cx+6} ${topo}Z`][i%3];c.fill(pt(d));c.stroke(pt(d))}
+ if(est===3){c.strokeStyle=cor.a;c.lineWidth=2;for(let n=0;n<4;n++){const a=t/30+n*1.57;c.beginPath();c.arc(Math.cos(a)*46,Math.sin(a)*30,2.5,0,7);c.stroke()}}
+ c.restore();
+}
+const bichoBase=bicho;
+bicho=function(c,id,px,py,r,f=1,branco){id.startsWith('q_')?bichoQ(c,id,px,py,r,f,branco):bichoBase(c,id,px,py,r,f,branco)};
+/* ===== EXPANSÃO 2: mundo 3x, regiões, segredos ===== */
+// r:[x,y,largura,altura] em blocos; fam: famílias que vivem ali; chao: 2 tons; mato; árvore
+const REG=[
+{n:'Vale Congelado',r:[52,0,26,12],fam:[0,2,12],chao:['#eef6ff','#e2eefb'],mato:'#8fc4cf',arv:['#2f6f6a','#eaffff'],nv:18},
+{n:'Picos Azuis',r:[78,0,26,12],fam:[10,19],chao:['#cfd8ee','#c3cde8'],mato:'#6f86b8',arv:['#3f5684','#dbe6ff'],nv:24},
+{n:'Floresta Antiga',r:[52,12,26,11],fam:[5,18,7],chao:['#4f9a58','#478f50'],mato:'#1f6b3a',arv:['#14532d','#2e7d46'],nv:14},
+{n:'Serra de Ferro',r:[78,12,26,11],fam:[6,3,14],chao:['#b9b4ab','#ada89f'],mato:'#7d8590',arv:['#5b626c','#9aa3ae'],nv:20},
+{n:'Planalto Radiante',r:[52,23,26,17],fam:[17,5,13],chao:['#f4e7a1','#eddd8e'],mato:'#d9b43a',arv:['#c98f1c','#ffe27a'],nv:18},
+{n:'Costa Coral',r:[78,23,26,17],fam:[4,16,11],chao:['#f6d9b0','#f0cfa0'],mato:'#3fb8a0',arv:['#e06a6a','#ff9d8a'],nv:16},
+{n:'Pântano Sussurrante',r:[0,40,34,20],fam:[8,1,19],chao:['#6f8a5a','#668152'],mato:'#4a6b2e',arv:['#3d4f2c','#6b7f45'],nv:12},
+{n:'Campos Vulcânicos',r:[34,40,34,20],fam:[14,0,10],chao:['#7a5a52','#70514a'],mato:'#c2552d',arv:['#3b2b2b','#ff7a3d'],nv:22},
+{n:'Bosque da Aurora',r:[68,40,36,20],fam:[15,9,7,11],chao:['#7d79b8','#736fae'],mato:'#4bb3a7',arv:['#4c3f8f','#c79bff'],nv:26}];
+const dentroDe=(r,i,j)=>i>=r[0]&&j>=r[1]&&i<r[0]+r[2]&&j<r[1]+r[3];
+const regiaoEm=(i,j)=>REG.find(g=>dentroDe(g.r,i,j));
+function regiao(){return dentro?regiaoEm(dentro.i,dentro.j):regiaoEm(Math.floor(wp.x/C),Math.floor(wp.y/C))}
+let regiaoNova=()=>!!regiao();
+function selvagem(){
+ const g=regiao(),k=escolhe(g.fam),sorte=Math.random(),i=sorte<.62?escolhe([0,3,6,8]):sorte<.9?escolhe([1,4,7,9]):escolhe([2,5]);return`q_${k}_${i}`;
+}
+const batalhaBase=batalha;
+batalha=function(fila,lider){const g=regiao();batalhaBase(fila,lider);if(B&&!fila&&g){const nv=Math.max(2,Math.min(g.nv,J.time[J.at].nv+2)-rnd(3));B.ini.nv=nv;B.ini.hp=maxhp(B.ini)}};
+/* caminhos e vegetação novos (o mapa antigo continua igual) */
+pinta(61,1,2,H-2,'P');pinta(87,1,2,H-2,'P');for(const j of[40,49])pinta(1,j,W-2,1,'T');for(const j of[44,54])pinta(1,j,W-2,1,'P');
+pinta(11,39,2,3,'P');pinta(35,39,2,3,'P');pinta(61,39,2,3,'P');pinta(87,39,2,3,'P');pinta(11,48,2,3,'P');pinta(35,48,2,3,'P');pinta(61,48,2,3,'P');pinta(87,48,2,3,'P');
+for(const g of REG){const[a,b,w,h]=g.r;for(let n=0;n<Math.floor(w*h/34);n++){const i=a+2+(n*11+b)%(w-5),j=b+2+(n*7+3)%Math.max(1,h-4);
+ for(let dj=0;dj<2;dj++)for(let di=0;di<4;di++){const cel=mapa[j+dj]?.[i+di];if(cel==='.')mapa[j+dj][i+di]=n%9===8?'W':'g'}}}
+/* cidades */
+const CIDADES=[
+ {n:'Vila Brisa',x:11,y:33},{n:'Vila Pedra',x:11,y:15},{n:'Vila Brasa',x:35,y:15},{n:'Vila Lua',x:11,y:4},
+ {n:'Vila Geada',x:61,y:8,c:[[55,6,'cura'],[65,6,'loja'],[71,6,'casa','Esquimó: o Ginásio de Gelo tem piso escorregadio.']]},
+ {n:'Ferrália',x:87,y:15,c:[[81,13,'cura'],[81,17,'loja'],[96,17,'casa','Ferreira: Aço teme Fogo e Terra... e um bom plano.']]},
+ {n:'Solária',x:61,y:34,c:[[55,31,'cura'],[65,31,'loja'],[71,31,'casa','Astrônomo: os cristais do ginásio têm uma ordem.']]},
+ {n:'Porto Coral',x:87,y:34,c:[[81,31,'cura'],[91,31,'loja'],[96,31,'casa','Pescadora: monte um voador para cruzar o mar de árvores.']]},
+ {n:'Vila Junco',x:11,y:54,c:[[5,52,'cura'],[15,52,'loja'],[21,52,'casa','Curandeiro: há clareiras escondidas entre as árvores.']]},
+ {n:'Vila Cinza',x:35,y:54,c:[[29,52,'cura'],[39,52,'loja'],[45,52,'casa','Mineiro: o fogo daqui não apaga nunca.']]},
+ {n:'Vila Aurora',x:87,y:54,c:[[81,52,'cura'],[91,52,'loja'],[96,52,'casa','Poeta: um Ponlon amigo cresce com as vitórias.']]}];
+function constroi(i,j,t,fala,w=3,h=2){const c={i,j,t,fala,w,h,n:casas.length};casas.push(c);pinta(i-1,j,w+2,h+1,'.');pinta(i,j,w,h,'H');c.di=i+(w>>1);c.dj=j+h-1;mapa[c.dj][c.di]='D';mapa[c.dj+1][c.di]='P'}
+for(const v of CIDADES)for(const[i,j,t,f]of v.c||[])constroi(i,j,t,f);
+/* segredos: uma árvore falsa ('F') dá passagem */
+const SEGREDOS=[[70,18],[96,4],[24,47],[76,47]];
+SEGREDOS.forEach(([i,j],n)=>{pinta(i-2,j-2,5,5,'T');pinta(i-1,j-1,3,3,'.');mapa[j+2][i]='F';mapa[j+3][i]='.';baus.push({i,j,id:'s'+n,segredo:true})});
+[[58,3],[100,8],[75,20],[101,14],[57,37],[100,37],[31,57],[65,57],[101,46],[44,43]].forEach(([i,j],n)=>{mapa[j][i]='.';baus.push({i,j,id:'x'+n})});
+const premioBase=premio;
+premio=function(id,px,py){premioBase(id,px,py);if(id[0]==='s'){J.quads.ouro+=2;const q=`q_${[18,19,15,7][+id[1]]}_8`;J.time.push(novo(q,15));J.vistos[q]=1;salva();msg(`Área secreta! 2 quadrados Ouro e um ${S[q][0]} raro entrou no time.`)}};
+/* desenho das regiões */
+const mapaBase=desenhaMapa;
+desenhaMapa=function(cx,cy){
+ mapaBase(cx,cy);
+ const i0=Math.floor(cx/C),j0=Math.floor(cy/C);
+ for(let j=j0;j<=(cy+400)/C&&j<H;j++)for(let i=i0;i<=(cx+360)/C&&i<W;i++){const k=mapa[j][i],g=regiaoEm(i,j),a=i*C,b=j*C;
+  if(k==='F'&&!g){}
+  if(!g||'HDWP'.includes(k))continue;
+  x.fillStyle=g.chao[(i+j)%2];x.fillRect(a,b,C,C);
+  if(k==='g'){x.strokeStyle=g.mato;x.lineWidth=3;x.lineCap='round';for(let n=0;n<4;n++){x.beginPath();x.moveTo(a+4+n*7,b+27);x.quadraticCurveTo(a+2+n*7,b+17,a+7+n*7+Math.sin(t/20+i+n)*3,b+8+n%2*4);x.stroke()}}
+  if(k==='T'||k==='F'){x.fillStyle='#6d4c2f';x.fillRect(a+13,b+18,5,12);x.fillStyle=g.arv[0];x.beginPath();x.moveTo(a+15,b-4);x.bezierCurveTo(a+34,b+6,a+34,b+26,a+15,b+24);x.bezierCurveTo(a-4,b+26,a-4,b+6,a+15,b-4);x.fill();x.fillStyle=g.arv[1];x.beginPath();x.moveTo(a+15,b+1);x.quadraticCurveTo(a+6,b+8,a+9,b+16);x.quadraticCurveTo(a+12,b+8,a+15,b+1);x.fill()}
+ }
+ mapaCasas(cx,cy);
+};
+const soCasas=()=>{for(const c of casas){const a=c.i*C,b=c.j*C+(c.h-2)*C,w=c.w*C,cor=TC[c.t][0];if(!regiaoEm(c.i,c.j))continue;
+ x.fillStyle='#fff1d6';x.fillRect(a+2,b+(c.h>2?-18:20),w-4,c.h>2?78:40);x.fillStyle=cor;x.beginPath();x.moveTo(a-4,b+(c.h>2?-12:28));x.quadraticCurveTo(a+w/2,b-(c.h>2?64:34),a+w+4,b+(c.h>2?-12:28));x.fill();x.strokeStyle='#1b1a2e';x.lineWidth=2;x.stroke();
+ x.fillStyle='#7a4a21';x.fillRect(c.di*C+5,c.dj*C+6,20,24);x.fillStyle=c.h>2?'#1b1a2e':'#fff';x.font='bold 11px system-ui';x.textAlign='center';x.fillText(TC[c.t][1],a+w/2,b+(c.h>2?8:18));x.textAlign='left'}};
+function mapaCasas(){soCasas();for(const b of baus)if(regiaoEm(b.i,b.j))baudes(b.i*C,b.j*C,J.baus.includes(b.id))}
+/* nome do lugar e cidades visitadas */
+function rotulo(){
+ const i=Math.floor(wp.x/C),j=Math.floor(wp.y/C),g=regiaoEm(i,j),cid=CIDADES.find(v=>Math.abs(v.x-i)<10&&Math.abs(v.y-j)<4);
+ J.visit??={'Vila Brisa':1};if(cid&&!J.visit[cid.n]){J.visit[cid.n]=1;salva()}
+ const lugar=cid&&g?cid.n:g?g.n:(wp.x>24*C?leste:zonas).find(z=>wp.y/C>=z[0])[1];
+ return`${lugar}   Moedas: ${J.moedas}   Insígnias: ${(J.insignia?1:0)+(J.fogo?1:0)+Object.keys(J.ins||{}).length}/5`;
+}
+/* montaria voadora */
+const PLANOS_VOO=['passaro','mariposa','coruja','morcego','dragao'];
+let podeVoar=id=>S[id][1]==='voador'||(id.startsWith('q_')&&PLANOS_VOO.includes(infoQ(id).f[0]));
+function voador(){return J?.time.find(m=>podeVoar(m.id)&&m.hp>0)}
+let destino=null;
+function montar(){
+ if(modo!=='mundo'||dentro||dialogo)return;
+ if(!voando){if(!voador())return msg('Você precisa de um Ponlon voador no time.');voando=true;destino=null;msg(`Voando com ${S[voador().id][0]}! Toque em Pousar para descer.`)}
+ else{if(solido(wp.x,wp.y+8)||mapa[Math.floor((wp.y+8)/C)][Math.floor(wp.x/C)]==='D')return msg('Não dá para pousar aqui. Procure chão livre.');voando=false;destino=null;passo=0;msg('Você pousou.')}
+ botoes();
+}
+function voo(){
+ const m=voador();if(!m){voando=false;botoes();return}
+ let dx=hx,dy=dy_;
+ if(destino){const ax=destino.x-wp.x,ay=destino.y-wp.y,d=Math.hypot(ax,ay);if(d<14){wp.x=destino.x;wp.y=destino.y;const n=destino.n;destino=null;voando=false;botoes();msg(`Chegamos em ${n}!`);return}dx=ax/d*1.7;dy=ay/d*1.7}
+ if(hx)olha=hx;
+ wp.x=lim(wp.x+dx*9,C+10,(W-1)*C-10);wp.y=lim(wp.y+dy*9,C+10,(H-1)*C-20);
+ const cx=lim(wp.x-180,0,W*C-360),cy=lim(wp.y-200,0,H*C-400),alt=34+Math.sin(t/9)*5;
+ x.save();x.translate(-cx,-cy);desenhaMapa(cx,cy);
+ x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(wp.x,wp.y+14,20,7,0,0,7);x.fill();
+ x.strokeStyle='rgba(255,255,255,.7)';x.lineWidth=2;if(dx||dy)for(let n=0;n<4;n++){const o=(t*5+n*17)%50;x.beginPath();x.moveTo(wp.x-dx*(24+o),wp.y-alt+n*9-14-dy*(24+o));x.lineTo(wp.x-dx*(42+o),wp.y-alt+n*9-14-dy*(42+o));x.stroke()}
+ /* asas de voo por trás da montaria */
+ const bate=Math.sin(t/4)*14;x.fillStyle=T[S[m.id][1]][1];for(const s of[-1,1]){x.beginPath();x.moveTo(wp.x,wp.y-alt);x.quadraticCurveTo(wp.x+s*34,wp.y-alt-30-bate,wp.x+s*46,wp.y-alt-8-bate);x.quadraticCurveTo(wp.x+s*28,wp.y-alt+2,wp.x,wp.y-alt+10);x.fill()}
+ bicho(x,m.id,wp.x,wp.y-alt,22,olha<0?-1:1);pessoa(wp.x,wp.y-alt-18,false);
+ x.restore();
+ x.fillStyle='rgba(29,33,64,.85)';x.fillRect(6,6,348,22);x.fillStyle='#fff';x.font='bold 12px system-ui';x.fillText('✈ '+rotulo(),12,21);
+}
+function viagem(){
+ J.visit??={'Vila Brisa':1};
+ abre(`<button id="v">Voltar</button><h2>Voar até...</h2>${voador()?`<p>Cidades que você já visitou:</p><div class="g">${CIDADES.map((c,n)=>`<button data-v="${n}" ${J.visit[c.n]?'':'disabled'}>${J.visit[c.n]?c.n:'???'}</button>`).join('')}</div>`:'<p>Você precisa de um Ponlon voador no time.</p>'}`);
+ $('v').onclick=menu;$('janela').querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{const c=CIDADES[+b.dataset.v];
+  if(dentro){wp={x:dentro.di*C+15,y:(dentro.dj+1)*C+12};dentro=null}fecha();voando=true;destino={x:c.x*C+15,y:c.y*C+15,n:c.n};botoes();msg(`Voando até ${c.n}...`)});
+}
+/* ===== EXPANSÃO 3: golpes especiais, efeitos e ginásios ===== */
+// efeito por tipo: [efeito, palavra do nome]
+const EFT={fogo:['queima','Labareda'],gelo:['congela','Nevasca'],raio:['paralisa','Relâmpago'],planta:['drena','Seiva'],fada:['cura','Encanto'],metal:['escudo','Couraça'],terra:['escudo','Muralha'],agua:['area','Maremoto'],voador:['area','Tufão'],luz:['area','Supernova'],dragao:['area','Cataclismo'],veneno:['queima','Peçonha'],psiquico:['paralisa','Hipnose'],fantasma:['drena','Assombro'],sombrio:['drena','Eclipse'],lutador:['escudo','Guarda'],inseto:['area','Enxame'],normal:['cura','Fôlego'],veloz:['paralisa','Vendaval']};
+const TXT={queima:'causa dano contínuo',congela:'faz o alvo perder a vez',paralisa:'pode fazer o alvo perder a vez',drena:'recupera vida com o dano',cura:'recupera parte da vida',escudo:'reduz os próximos 2 golpes',area:'atinge também a reserva do treinador'};
+const FINAIS=['Feroz','Ancestral','Veloz','Sereno','Giratório','Profundo','Radiante','Selvagem'];
+function golpeDe(id){const tp=S[id][1],[ef,p]=EFT[tp];return{nome:`${p} ${FINAIS[num(id)%8]}`,ef,tp}}
+function assinatura(){
+ if(!B||B.cap||B.fim||B.entra)return;
+ if(J.turnos&&B.turno!=='eu')return;
+ if(B.cdS>0)return msg(`Especial recarregando (${J.turnos?B.cdS+' turno(s)':'aguarde'}).`);
+ const m=J.time[J.at],g=golpeDe(m.id),d=Math.hypot(B.ex-B.ax,B.ey-B.ay)||1;
+ B.cdS=J.turnos?3:420;if(J.turnos)B.turno='voando';
+ msg(`${S[m.id][0]} usou ${g.nome}! (${TXT[g.ef]})`);
+ B.tiros.push({meu:1,x:B.ax,y:B.ay,vx:(B.ex-B.ax)/d*5,vy:(B.ey-B.ay)/d*5,tp:g.tp,ef:g.ef,dano:Math.round((12+m.nv*2)*atr(m.id).atq/100),r:18});
+}
+function efeito(s,dano){
+ const m=J.time[J.at];B.onda={f:0,cor:T[s.tp][1],x:s.x,y:s.y};
+ if(s.ef==='queima')B.dot=3;
+ if(s.ef==='congela'||(s.ef==='paralisa'&&Math.random()<.65))B.stun=1;
+ if(s.ef==='drena')m.hp=Math.min(maxhp(m),m.hp+Math.round(dano*.5));
+ if(s.ef==='cura')m.hp=Math.min(maxhp(m),m.hp+Math.round(maxhp(m)*.25));
+ if(s.ef==='escudo')B.escudo=2;
+ if(s.ef==='area'&&B.fila?.length){for(const r of B.fila)r.hp=Math.max(1,r.hp-Math.round(dano*.4));burst(340,CHAO-40,T[s.tp][1],30);msg('O golpe atingiu também a reserva adversária!')}
+}
+/* chamado quando o adversário vai atacar; true = perdeu a vez */
+function impedido(){
+ if(B.dot>0){B.dot--;B.ini.hp-=Math.ceil(maxhp(B.ini)*.06);burst(B.ex,B.ey,'#ff7a1a',12)}
+ if(B.ini.hp<=0)return true;
+ if(B.stun>0){B.stun--;B.ecd=110;msg(`${S[B.ini.id][0]} perdeu a vez!`);return true}
+ return false;
+}
+let turnoAnt='';
+function estados(){
+ if(B.cdS>0){if(!J.turnos)B.cdS--;else if(B.turno==='eu'&&turnoAnt!=='eu')B.cdS--}turnoAnt=B.turno;
+ x.font='bold 11px system-ui';x.fillStyle='#1b1a2e';
+ x.fillText([B.dot>0&&'🔥 dano contínuo',B.stun>0&&'❄ sem agir'].filter(Boolean).join('  '),210,80);
+ if(B.escudo>0){x.strokeStyle='#7ae0ff';x.lineWidth=3;x.beginPath();x.ellipse(B.ax,B.ay,34,38,0,0,7);x.stroke()}
+ if(B.onda){const o=B.onda;o.f+=1;x.strokeStyle=o.cor;x.globalAlpha=Math.max(0,1-o.f/35);x.lineWidth=5;for(const k of[1,.65,.35]){x.beginPath();x.arc(o.x,o.y,o.f*4*k,0,7);x.stroke()}x.globalAlpha=1;if(o.f>35)B.onda=null}
+}
+const FORMAS={fogo:'M0-12C10-4 10 8 0 12C-10 8-8 0-4-2C-4 2-1 2 0 0C2-4-2-8 0-12Z',gelo:'M0-14L5-4L14 0L5 4L0 14L-5 4L-14 0L-5-4Z',raio:'M3-14L-8 2L-1 2L-4 14L9-3L1-3Z',planta:'M-13 6C-10-10 6-14 13-8C10 8-4 12-13 6Z',agua:'M0-13C6-4 10 2 8 7C5 14-5 14-8 7C-10 2-6-4 0-13Z',metal:'M-12 0L0-9L13 0L0 9Z',luz:'M0-14Q2-2 14 0Q2 2 0 14Q-2 2-14 0Q-2-2 0-14Z'};
+function projetil(s){
+ x.save();x.translate(s.x,s.y);x.scale(s.r/9,s.r/9);x.rotate(s.tp==='raio'||s.tp==='agua'?Math.atan2(s.vy,s.vx)+1.57:t/6);
+ x.shadowColor=T[s.tp][1];x.shadowBlur=14;x.fillStyle=T[s.tp][1];x.strokeStyle='#fff';x.lineWidth=1.6;
+ const d=pt(FORMAS[s.tp]||'M-11 0C-11-14 10-14 11-2C12 10-2 12-4 3C-5-4 5-4 4 1C6 12-12 14-11 0Z');x.fill(d);x.stroke(d);x.restore();
+ if(t%3===0)parts.push({x:s.x-s.vx*2,y:s.y-s.vy*2,vx:Math.random()-.5,vy:Math.random()-.5,v:14,k:T[s.tp][1]});
+}
+/* ginásios */
+const GIN={
+ gaco:{tipo:'metal',nome:'Aço',lider:'Mestra Bigorna',time:[['q_6_3',20],['q_3_1',22],['q_10_4',24]],pre:['ga1','ga2'],item:'alavanca',ordem:[2,0,1],premio:'q_3_2',cor:'#8793a3'},
+ gluz:{tipo:'luz',nome:'Luz',lider:'Guardião Hélio',time:[['q_5_4',23],['q_17_5',25],['q_13_4',27]],pre:['gl1','gl2'],item:'cristal',ordem:[1,2,0],premio:'q_5_5',cor:'#f2c200'},
+ ggelo:{tipo:'gelo',nome:'Gelo',lider:'Rainha Nevina',time:[['q_2_9',26],['q_12_5',28],['q_10_7',30]],pre:['gg1','gg2'],item:'totem',ordem:[0,2,1],premio:'q_12_4',cor:'#69c8e8'}};
+TC.gaco=['#8793a3','GINÁSIO AÇO','#c8ced8','#59616d','Ginásio de Aço'];
+TC.gluz=['#f2c200','GINÁSIO LUZ','#fff4bd','#b88a00','Ginásio de Luz'];
+TC.ggelo=['#69c8e8','GINÁSIO GELO','#e4f8ff','#3f8fb0','Ginásio de Gelo'];
+constroi(91,12,'gaco','',7,3);constroi(68,23,'gluz','',7,3);constroi(66,1,'ggelo','',7,3);
+const tr=(id,nome,i,j,cor,frase,time,moedas)=>{mapa[j][i]='.';trein.push({id,nome,i,j,cor,frase,time,moedas})};
+tr('ga1','Aprendiz Rebite',92,16,'#8793a3','Só chega à Mestra quem dobra o meu metal!',[['q_6_2',18],['q_14_4',18]],250);
+tr('ga2','Soldadora Liga',97,15,'#59616d','A pista das alavancas: direita, esquerda, meio.',[['q_3_0',19],['q_16_3',19]],260);
+tr('gl1','Vela',68,28,'#f2c200','Meus olhos já se acostumaram ao brilho. E os seus?',[['q_4_8',20],['q_17_4',21]],280);
+tr('gl2','Monge Prisma',74,27,'#b88a00','Os cristais: meio, direita, esquerda.',[['q_7_5',21],['q_19_3',22]],290);
+tr('gg1','Esquiador Flocão',66,7,'#69c8e8','O frio não perdoa quem hesita!',[['q_3_8',23],['q_2_8',23]],300);
+tr('gg2','Escultora Cristal',73,5,'#3f8fb0','Os totens: esquerda, direita, meio.',[['q_5_6',24],['q_12_4',25]],320);
+let seq=[],pisou=-1,desliza=[0,0];
+function salaExtra(c){
+ const g=GIN[c.t];if(!g){desliza=[0,0];return}
+ J.puz??={};
+ if(c.t==='ggelo'){desliza=[desliza[0]*.95+hx*.16,desliza[1]*.95+dy_*.16];wp.x=lim(wp.x+desliza[0],45,315);wp.y=lim(wp.y+desliza[1],150,372);x.fillStyle='rgba(255,255,255,.6)';for(let n=0;n<14;n++)x.fillRect((n*73+t)%300+30,(n*41+t*2)%280+115,3,3)}
+ bicho(x,g.time[0][0],70,180,20);bicho(x,g.time[2][0],290,180,20,-1);
+ const feito=J.puz[c.t];let sobre=-1;
+ [80,180,280].forEach((px,n)=>{const aceso=feito||seq.includes(n);x.fillStyle=aceso?g.cor:'#6b6f80';x.strokeStyle='#1b1a2e';x.lineWidth=2;x.beginPath();x.moveTo(px-18,285);x.quadraticCurveTo(px-14,238+(aceso?Math.sin(t/8+n)*3:0),px,246);x.quadraticCurveTo(px+16,238,px+18,285);x.quadraticCurveTo(px,296,px-18,285);x.fill();x.stroke();if(Math.hypot(wp.x-px,wp.y-275)<22)sobre=n});
+ x.fillStyle='#1b1a2e';x.font='bold 11px system-ui';x.textAlign='center';x.fillText(feito?'Desafio concluído ✓':`Ative os 3 ${g.item}s na ordem certa`,180,318);x.textAlign='left';
+ if(!feito&&sobre>=0&&sobre!==pisou){if(sobre===g.ordem[seq.length]){seq.push(sobre);if(seq.length===3){J.puz[c.t]=1;seq=[];salva();msg('Desafio concluído! Fale com o líder.')}else msg('Certo! Continue.')}else{seq=[];msg('Ordem errada. Os treinadores de fora sabem a ordem.')}}
+ pisou=sobre;
+}
+function lider(tipo){
+ const g=GIN[tipo];J.puz??={};J.ins??={};
+ if(!g.pre.every(id=>J.vencidos[id]))return fala(g.lider,['Vença primeiro os meus dois treinadores que estão lá fora.']);
+ if(!J.puz[tipo])return fala(g.lider,[`Antes, resolva o desafio dos ${g.item}s aqui no salão.`]);
+ fala(g.lider,[J.ins[tipo]?'Veio para a revanche?':`Então você quer a Insígnia de ${g.nome}?`],()=>{
+  abre(`<h2>${g.lider}</h2><p>Time de ${g.nome}, níveis ${g.time.map(a=>a[1]).join(', ')}. Fraco contra ${Object.keys(F).filter(a=>F[a].includes(g.tipo)).map(a=>T[a][0]).join(', ')}.</p><div class="g"><button id="v">Agora não</button><button id="s">Desafiar</button></div>`);
+  $('v').onclick=fecha;$('s').onclick=()=>{fecha();batalhaBase(g.time.map(([i,n])=>novo(i,n)),tipo)}});
+}
+function premiaGinasio(tipo){
+ const g=GIN[tipo];J.ins??={};
+ if(J.ins[tipo]){J.moedas+=150;return' Revanche: +150 moedas.'}
+ J.ins[tipo]=1;J.moedas+=900;J.quads.ouro+=3;J.time.push(novo(g.premio,g.time[0][1]));J.vistos[g.premio]=1;
+ return` Insígnia de ${g.nome}! +900 moedas, 3 quadrados Ouro e um ${S[g.premio][0]}.`;
+}
+function insignias(){
+ J.ins??={};const l=[['Terra',J.insignia],['Fogo',J.fogo],...Object.entries(GIN).map(([k,g])=>[g.nome,J.ins[k]])];
+ abre(`<button id="v">Voltar</button><h2>Insígnias</h2>${l.map(([n,ok])=>`<p>${ok?'🏅':'⚪'} <b>${n}</b></p>`).join('')}`);$('v').onclick=menu;
+}
+/* ===== visual por categoria: aves, seres marinhos, felinos e dragões ===== */
+const AVE='M8-4C20-30 38-40 52-32C45-29 50-22 42-21C47-13 39-10 34-13C37-4 29-2 24-7C24 3 15 7 8 6Z';
+const DRACO='M8-6C16-34 34-46 52-38C44-34 48-26 46-18C40-24 36-20 34-12C28-18 24-12 22-4C18-10 12-6 9 2Z';
+const CAT={
+voador:[
+{asa:AVE,a:['M12 24L40 30L30 36L38 44L12 34Z|d'],b:'M-2-30C20-30 30-10 26 10C24 30 10 38-4 38C-22 38-30 22-28 4C-28-18-20-30-2-30Z',f:['M-20 8C-14 30 10 34 18 14C14 36-18 40-20 8Z|l','M-4-30C-6-42 2-46 6-44C2-40 4-36 8-42C10-36 6-31 4-29Z|a','M-24-8L-40-3L-24 3Z|a','M-10 37L-13 46M-10 37L-5 46M8 36L6 46M8 36L13 45|t'],o:[-14,-12,6,19]},
+{asa:'M10-8C20-38 36-48 54-46C48-40 56-36 46-32C54-24 44-22 40-22C46-12 34-12 30-16C32-4 22-4 18-10C18 0 12 2 8 2Z',asaGrande:1,a:['M-10 28L-18 46L-6 40L0 50L6 40L18 46L10 28Z|d'],b:'M0-38C14-38 20-26 16-16C28-6 28 20 14 30C6 38-6 38-14 30C-28 20-28-6-16-16C-20-26-14-38 0-38Z',f:['M-13 0C-8 6-2 2 0 8C2 2 8 6 13 0C16 26 6 34 0 34C-6 34-16 26-13 0Z|l','M-7-20C-6-24 6-24 7-20C7-12 3-8 0-4C1-10-4-12-7-20Z|a','M-16-34C-22-42-14-44-8-37ZM16-34C22-42 14-44 8-37Z|d','M-9 34L-14 46M-9 34L-6 47M9 34L14 46M9 34L6 47|t'],o:[-10,-27,4.5,20]},
+{asa:AVE,a:['M16 8C34 8 40 20 52 22C38 26 30 24 16 20Z|d'],b:'M-22-44C-8-48 0-38-6-28C-10-20-6-12 4-8C22-8 30 6 22 18C12 30-12 28-16 12C-18 2-16-2-18-8C-22-18-22-24-18-28C-30-30-34-40-22-44Z',f:['M-28-40L-52-34L-28-32Z|a','M-18-44C-10-54 4-52 10-46C0-48-6-44-10-40Z|a','M-12 8C-4 22 14 22 22 10C18 30-10 30-12 8Z|l','M-4 26L-8 46M-8 46L-14 47M10 26L14 46M14 46L8 47|t'],o:[-20,-37,4,10]},
+{asa:'M8-4C24-24 40-28 52-18C40-18 44-8 32-10C34 0 20 0 9 6Z',a:['M6 24C16 40 36 36 50 50C28 50 14 46-2 30Z|a','M14 22C30 30 44 24 52 34C36 38 22 32 10 28Z|d'],b:'M-12-32C6-38 20-24 16-8C24 6 22 24 8 32C-8 40-22 26-20 8C-22-2-20-8-22-14C-26-22-22-30-12-32Z',f:['M-14 4C-8 22 8 26 14 10C12 30-12 36-14 4Z|l','M-22-22C-36-24-40-12-34-6C-34-14-28-14-21-13Z|a','M-10-32C-8-48 8-46 14-38C4-40 0-36 0-31Z|c','M-8 33L-10 45M6 32L8 45|t'],o:[-14,-21,4.5,14]}],
+agua:[
+{a:['M20 0C32-6 38-26 50-22C44-6 44 8 50 24C38 24 32 8 20 8Z|a','M-10-22C-4-42 14-40 22-30C10-30 8-24 8-18Z|d'],b:'M-32 0C-30-26 0-30 14-18C22-12 28-2 28 4C22 20 4 28-12 24C-28 20-34 12-32 0Z',f:['M-28 8C-14 26 8 24 22 10C10 32-24 32-28 8Z|l','M-4 6C6 0 14 10 10 20C4 14-2 14-4 6Z|a','M-32 6C-26 10-22 9-19 5|t'],o:[-18,-6,7,17],escamas:1},
+{a:['M24 6C36-2 40-22 52-26C46-6 46 6 52 22C42 18 36 12 24 14Z|d','M-6-16C0-34 8-44 18-44C12-32 16-22 20-14Z|c','M-4 20C0 36 10 42 20 42C14 32 14 26 16 18Z|d'],b:'M-48 6C-38-12-18-22 4-18C20-14 32 0 32 8C24 18 8 24-12 24C-30 24-44 16-48 6Z',f:['M-46 9C-24 14 6 16 30 9C16 26-26 30-46 9Z|l','M-38 12L-34 17L-30 13L-26 18L-22 14L-18 18L-16 13|t','M-4-4Q0 4-4 12M2-4Q6 4 2 12M8-2Q12 5 8 11|t'],o:[-30,-2,4,10]},
+{a:['M22 4C36-8 46-6 48-16C54 2 48 16 52 24C40 26 34 14 22 16Z|d','M-10 28L-4 44L4 32L12 44L16 26Z|d'],b:'M-36-2C-32-28 6-32 20-16C30-4 30 14 18 24C4 36-24 34-34 18C-24 18-18 12-18 8C-26 8-34 4-36-2Z',f:['M-35 3C-28 10-22 9-17 8L-21 14L-26 9L-27 17L-31 11L-35 16L-35 3Z|e','M-12-24C-14-44-34-48-42-34|t','M-42-34C-50-34-50-22-42-22C-34-22-34-34-42-34Z|a','M-18 22C-4 32 14 28 22 14C16 36-12 40-18 22Z|l'],o:[-22,-11,5,15],escamas:1},
+{a:['M14-14C30-16 34 0 26 8C36 4 38 16 28 18C32 24 24 28 16 22Z|a'],b:'M-6-42C10-46 20-32 16-18C24-4 24 14 12 24C2 32 4 38 12 40C20 40 20 30 14 30C26 26 30 44 14 48C-4 52-16 40-8 26C-20 20-20 4-12-6C-16-10-18-16-16-20L-42-16L-42-24L-18-28C-18-36-14-40-6-42Z',f:['M-10-6C-18 4-16 18-8 22C-2 14-2 2-10-6Z|l','M-14 2L-5 2M-16 10L-5 10M-13 17L-6 17|t','M-2-42L2-52L6-42L12-49L13-37Z|a'],o:[-8,-29,5,13],escamas:1}],
+veloz:[
+{a:['M24 4C40 4 40-18 52-22C50-6 46 14 24 16Z|c','M-22 16C-30 22-40 24-50 32L-42 38C-32 30-22 28-12 24Z|d','M14 16C24 26 34 28 48 34L42 42C28 36 16 30 8 24Z|d'],b:'M-42-14C-44-26-38-30-36-36C-30-32-28-28-26-26C-22-27-18-27-15-26C-12-30-8-32-4-34C-4-26-6-20-6-16C4-10 16-12 26-4C36 6 30 22 16 24C4 26-6 18-16 20C-28 22-34 10-32 2C-40 0-44-6-42-14Z',f:['M-14 14C-20 26-30 32-42 40L-34 46C-22 38-10 30-4 20Z|c','M22 16C30 28 26 36 22 46L34 46C36 34 38 24 30 12Z|c','M-40-6C-36 2-26 2-22-6C-22 4-36 8-40-6Z|l','M-35-8L-31-8L-33-5Z|d','M-33-5C-32-2-29-2-28-4M-39-6L-52-8M-39-3L-50 1|t'],o:[-37,-16,4,13],pelo:'pintas',rapido:1},
+{a:['M18 28C40 40 52 22 44 8C40 0 46-8 52-6C48-20 32-12 36 6C40 20 30 26 16 18Z|c'],b:'M-22-22C-28-34-24-44-22-46C-16-42-12-38-10-34C-4-36 2-36 8-34C10-38 16-42 20-46C22-40 22-32 18-24C26-12 16-4 8-2C22 8 26 30 16 42L4 42L2 24L-4 42L-18 42C-22 28-18 12-10 0C-22-2-28-12-22-22Z',f:['M-10 6C-6 14 4 14 8 6C10 24-12 24-10 6Z|l','M-10-14C-8-6 6-6 8-14C8-2-10-2-10-14Z|l','M-4-13L2-13L-1-9Z|d','M-1-9C-3-5-7-6-8-8M-1-9C1-5 5-6 6-8M-12-11L-32-14M-12-7L-30-2M10-11L30-14M10-7L28-2|t'],o:[-11,-23,5,20],pelo:'pintas'},
+{a:['M24 18C42 22 46 8 42-4C40-14 48-20 52-16C48-30 32-20 34-4C36 8 30 10 22 8Z|c'],b:'M-30-20C-36-34-28-40-20-32C-10-38 6-38 16-32C24-40 32-34 26-20C30-10 26 0 20 4C34 8 38 26 30 34L30 44L16 44L14 32L-10 32L-12 44L-26 44L-26 34C-34 26-34 8-22 2C-30-2-34-12-30-20Z',f:['M-18-10C-12 2 8 2 14-10C18 8-22 8-18-10Z|l','M-6-9L2-9L-2-4Z|d','M-2-4C-5 1-9 0-10-3M-2-4C1 1 5 0 6-3|t','M-10-34L-7-24L-4-34M0-35L2-26L6-34|t','M-10 14C-2 8 8 10 10 18C10 30-10 30-10 14Z|l'],o:[-15,-20,5,26],pelo:'listras'},
+{a:['M22 14C32 16 36 10 34 4C42 8 40 22 24 22Z|d'],b:'M-24-18C-30-28-28-40-26-52C-20-44-14-38-10-32C-4-34 2-34 8-32C12-38 18-44 24-52C26-40 28-28 22-18C32-12 28-4 18-2C28 10 30 32 18 42L6 42L2 26L-6 42L-20 42C-26 28-22 10-12-2C-22-4-30-10-24-18Z',f:['M-26-52L-30-60M24-52L28-60|t','M-24-14C-34-10-34-2-28 0C-22-4-16-4-12-2ZM22-14C32-10 32-2 26 0C20-4 14-4 10-2Z|l','M-4-12L4-12L0-7Z|d','M0-7C-3-2-7-3-8-6M0-7C3-2 7-3 8-6|t','M-10 8C-2 4 6 6 8 14C8 28-10 26-10 8Z|l'],o:[-11,-21,5,21],pelo:'pintas'}],
+fogo:[
+{asa:DRACO,a:['M14 26C32 36 44 28 42 14L52 4L36 4L36 14C36 24 26 24 16 16Z|c','M36 6L44-12L52 4L44 0Z|a'],b:'M-22-30C-18-44 8-46 18-32C24-22 18-10 10-6C22 4 24 26 14 34L18 44L4 44L0 36L-8 36L-10 44L-24 44L-18 30C-24 18-20 2-12-6C-24-8-30-20-22-30Z',f:['M-12 4C-18 18-12 32 0 32C12 30 12 14 4 2Z|l','M-10 12L6 12M-11 20L8 20M-8 27L6 27|t','M-14-38L-18-52L-4-42ZM8-40L20-50L16-34Z|a','M-10 8C-20 10-24 18-20 22L-12 16Z|c'],o:[-14,-24,6,18]},
+{asa:'M6-8C14-40 34-52 54-44C46-40 52-30 48-20C42-28 38-24 38-14C30-22 26-18 26-8C20-16 12-12 10 2Z',asaGrande:1,a:['M10 24C26 40 46 40 52 26L46 28L50 16C40 28 30 28 18 14Z|c','M50 16L44 4L54 6L58 16Z|a'],b:'M-36-38C-24-48-6-44-8-32C-10-26-14-24-10-18C2-14 20-4 20 14C18 30 4 34-8 30C-22 26-24 8-20-4C-22-14-28-20-30-22C-44-22-48-28-46-32C-44-36-40-38-36-38Z',f:['M-18 0C-20 16-10 28 4 28C-2 14-6 2-18 0Z|l','M-18 8L-6 8M-17 16L-1 16M-13 23L3 23|t','M-22-44C-16-56-2-58 8-52C-4-52-10-46-12-40Z|a','M-42-25L-38-19L-34-25L-30-19L-27-25|t','M-12 28L-16 44L-8 44M6 30L8 44L16 44|t'],o:[-32,-34,4.5,13]},
+{asa:DRACO,a:['M22 22C36 28 46 24 48 12L56 14L50 0L42 10C40 18 32 16 24 10Z|c'],b:'M-30-26C-30-42 16-46 22-28C26-20 22-12 18-8C34-2 38 26 28 34L32 46L14 46L10 36L-10 36L-14 46L-32 46L-28 34C-38 24-36 2-18-8C-28-10-32-18-30-26Z',f:['M-28-34C-42-40-44-54-36-58C-36-46-28-42-18-40ZM18-36C34-42 36-54 28-60C28-48 20-44 10-42Z|a','M-18 2C-26 18-16 34 0 34C16 34 24 18 16 2Z|l','M-16 10L14 10M-18 19L16 19M-14 27L12 27|t','M-20-18C-10-6 8-6 16-18C14-2-18-2-20-18Z|c','M-8-15L-6-13M4-15L2-13|t','M-2-42L2-52L7-42L14-49L15-38Z|d'],o:[-17,-28,5,27]},
+{a:['M-8 6C-24 6-28 18-20 22L-14 16ZM16 30C18 44 30 46 34 38L24 34Z|d'],b:'M-34-42C-18-52 2-44 0-30C2-18 24-22 32-6C42 12 30 26 12 22C-6 18-14 30-2 36C12 42 34 36 46 20C50 38 34 52 8 50C-24 48-32 22-14 10C-2 2 18 14 22 4C24-4 8-6-4-8C-18-10-20-20-20-24C-34-22-48-26-46-34C-44-40-40-42-34-42Z',f:['M-18-46C-14-60 0-62 8-56C-4-54-6-48-8-42ZM-26-46C-28-58-18-62-12-62C-18-56-18-52-18-46Z|a','M0-32L12-32L6-24ZM14-20L28-20L22-12ZM30-6L44 0L34 6Z|a','M-46-32C-54-28-54-18-48-14M-40-24C-44-16-40-10-36-10|t','M46 20L56 8L54 24L58 30Z|a','M-12 24C-10 34-2 40 8 42M-2 16C2 22 12 24 20 22|t'],o:[-30,-35,4.5,15]}]};
+const RUBI=['#d9334a','#b8234f','#9f1d2e','#e0486a','#7c2a3a','#c92a5a','#a4303f','#8d1f55','#d4456f','#6e2233'];
+const categoria=id=>CAT[S[id]?.[1]];
+function ajusteVisual(id){
+ const tp=S[id][1],lista=CAT[tp];let k,i,est;
+ if(id.startsWith('q_')){({k,i}=infoQ(id));est=ESTAGIO[i]}else{const h=num(id.replace(/2$/,''));k=h%20;i=(h>>4)%10;est=forte(id)?3:1}
+ const h=num(id.startsWith('q_')?`q_${k}_${i<3?0:i<6?3:i}`:id.replace(/2$/,''));
+ const inicial={chudar:0,asunfler:0,piero:0}[id.replace(/2$/,'')];
+ return{P:lista[inicial??h%lista.length],k,i,est,tam:.88+(num(id)%26)/100,cor:tp==='fogo'?RUBI[(k+i)%10]:null};
+}
+const bichoCat=bicho;
+bicho=function(c,id,px,py,r,f=1,branco){
+ if(!categoria(id))return bichoCat(c,id,px,py,r,f,branco);
+ const a=ajusteVisual(id);
+ if(a.P.rapido&&c===x){c.strokeStyle='rgba(255,255,255,.65)';c.lineWidth=Math.max(1,r*.07);for(let n=0;n<3;n++){const o=(t*3+n*11)%24;c.beginPath();c.moveTo(px-f*(r*1.3+o*r/22),py+(n-1)*r*.4);c.lineTo(px-f*(r*1.9+o*r/22),py+(n-1)*r*.4);c.stroke()}}
+ bichoQ(c,id,px,py,r*Math.min(a.tam,a.est>1?1.1:1.05),f,branco,a);
+};
+/* ===== comando secreto do dono ===== */
+// Só vale para quem foi confirmado: no servidor (chave CHAVE_DONO) ou, no link do Claude, o dono da página.
+let autorizado=false;
+const podeTudo=()=>autorizado&&!!J?.tudo;
+function marcaTudo(){J.vistos??={};for(const id of Object.keys(S))J.vistos[id]=1}
+function liberaTudo(){
+ if(!autorizado||!J)return msg('Comando não disponível.');
+ J.tudo=true;marcaTudo();salva();msg(`Comando aceito! ${Object.keys(S).length} Ponlons desbloqueados na Ponlondex.`);
+}
+async function comando(t){
+ if(!t)return;
+ if(t.toLowerCase().startsWith('/dono ')){await api('dono',{chave:t.slice(6).trim()});autorizado=true;msg('Você foi reconhecido como dono.');return}
+ const r=await api('chat',{texto:t});if(r.comando==='tudo')liberaTudo();
+}
+function telaComando(){
+ abre(`<button id="v">Voltar</button><h2>Comando</h2><input id="cm" maxlength="20" placeholder="Digite o comando"> <button id="ok">Enviar</button>`);
+ $('v').onclick=menu;$('ok').onclick=()=>{if($('cm').value.trim().toLowerCase()==='max/dez'){fecha();liberaTudo()}else msg('Comando desconhecido.')};
+}
+// Ponlons de futuras atualizações entram sozinhos para o dono
+const dexBase=dex;dex=function(){if(podeTudo())marcaTudo();dexBase()};
+(async()=>{try{const u=await window.claude?.use?.('user');if(u&&await u.isOwner())autorizado=true}catch(e){}})();
+/* ===== gerações (pacotes de conteúdo) e raridades ===== */
+// Cada geração é um pacote: criaturas, mapa, construções, cidades, treinadores, NPCs e ginásios.
+// Para criar uma 3ª: montar o pacote e chamar GERACOES[3]={...}. O prefixo dos ids separa as coleções.
+const RAR={c:['Comum','●','#aab4c4'],r:['Raro','◆','#4fb0ff'],l:['Lendário','★','#ffc02e'],m:['Mítico','✦','#e06bff']};
+const RARIDADE={}; // id -> 'c' | 'r' | 'l' | 'm' (não altera a força)
+const MITICOS1=['q_10_8','q_10_9','q_5_5','q_13_4','q_19_4','q_17_5','q_4_9','q_15_7'];
+for(const id of Object.keys(S)){
+ let v='c';
+ if(id.startsWith('q_')){const i=infoQ(id).i;v=[2,5].includes(i)?'l':[1,4,7,9].includes(i)?'r':'c'}
+ else if(id[0]==='e'||/^(chudar|asunfler|plomodov|piero)2?$/.test(id))v='r';
+ if(MITICOS1.includes(id))v='m';
+ RARIDADE[id]=v;
+}
+const rar=id=>RAR[RARIDADE[id]||'c'];
+const seloR=id=>`<small style="color:${rar(id)[2]};font-weight:700">${rar(id)[1]} ${rar(id)[0]}</small>`;
+const cardSem=card;card=(id,extra='')=>cardSem(id,seloR(id)+extra);
+const barraBase=barra;barra=function(px,py,m){barraBase(px,py,m);x.fillStyle=rar(m.id)[2];x.font='bold 13px system-ui';x.textAlign='right';x.fillText(rar(m.id)[1],px+145,py+14);x.textAlign='left'};
+
+/* pacote da geração 1 (tudo que já existia) */
+const copia=a=>a.map(v=>Array.isArray(v)?v.slice():v);
+const foto=()=>({S:{...S},mapa:mapa.map(l=>l.slice()),casas:casas.slice(),baus:baus.slice(),trein:trein.slice(),npcs:npcs.slice(),REG:REG.slice(),CIDADES:CIDADES.slice(),SEGREDOS:copia(SEGREDOS),GIN:{...GIN},SANT:new Set(SANT)});
+const SANT=new Set(); // santuários: onde os muito raros aparecem
+const GERACOES={};
+function troca_(alvo,novo_){alvo.splice(0,alvo.length,...novo_)}
+function aplica(p){
+ for(const k of Object.keys(S))delete S[k];Object.assign(S,p.S);
+ mapa.forEach((l,j)=>troca_(l,p.mapa[j]));
+ troca_(casas,p.casas);troca_(baus,p.baus);troca_(trein,p.trein);troca_(npcs,p.npcs);troca_(REG,p.REG);troca_(CIDADES,p.CIDADES);troca_(SEGREDOS,p.SEGREDOS);
+ for(const k of Object.keys(GIN))delete GIN[k];Object.assign(GIN,p.GIN);
+ SANT.clear();p.SANT.forEach(v=>SANT.add(v));
+}
+function usaGeracao(n){
+ n=GERACOES[n]?n:1;if(n!==GER){GER=n;aplica(GERACOES[n])}
+ npcPerto=null;trPerto=null;seq=[];pisou=-1;desliza=[0,0];parts=[];filtro='';pag=0;destino=null;voando=false;
+}
+const chaveSave=()=>GER===1?'ponlons1':'ponlons_g'+GER;
+
+/* santuários da geração 1 */
+for(const g of REG){const i=g.r[0]+g.r[2]-7,j=g.r[1]+g.r[3]-5;for(let b=0;b<2;b++)for(let a=0;a<3;a++)if('.g'.includes(mapa[j+b][i+a])){mapa[j+b][i+a]='g';SANT.add((i+a)+','+(j+b))}}
+
+/* sorteio por raridade */
+// chances fixas: a falta de um grupo nunca aumenta a chance dos mais raros
+function sorteiaRar(pool,noSant){
+ const chance=noSant?[['m',.03],['l',.12],['r',.35]]:[['l',.02],['r',.18]];
+ let n=Math.random();
+ for(const[k,c]of chance){const l=pool.filter(id=>RARIDADE[id]===k&&!(k==='m'&&J.time.some(m=>m.id===id)));if(l.length&&(n-=c)<0)return escolhe(l)}
+ const comuns=pool.filter(id=>RARIDADE[id]==='c'),raros=pool.filter(id=>RARIDADE[id]==='r');return escolhe(comuns.length?comuns:raros.length?raros:pool);
+}
+const noSantuario=()=>SANT.has(Math.floor(wp.x/C)+','+Math.floor((wp.y+8)/C));
+selvagem=function(){
+ const g=regiao(),sant=noSantuario();
+ const pool=GER===1?g.fam.flatMap(k=>[0,1,2,3,4,5,6,7,8,9].map(i=>`q_${k}_${i}`)):g.sp.concat(sant?g.raros||[]:[]);
+ const id=sorteiaRar(pool,sant);
+ if(RARIDADE[id]==='l'||RARIDADE[id]==='m')setTimeout(()=>msg(`${rar(id)[1]} Um Ponlon ${rar(id)[0].toUpperCase()} apareceu: ${S[id][0]}!`),50);
+ return id;
+};
+const mapaRar=desenhaMapa;
+desenhaMapa=function(cx,cy){
+ mapaRar(cx,cy);
+ x.fillStyle='#ffe66d';for(const k of SANT){const[i,j]=k.split(',').map(Number),a=i*C,b=j*C;if(a<cx-C||a>cx+360||b<cy-C||b>cy+400)continue;for(let n=0;n<3;n++){const f=(t/9+i*3+j*5+n*2)%6;if(f<4){const px=a+5+n*9,py=b+22-f*4;x.beginPath();x.moveTo(px,py-4);x.lineTo(px+1.5,py);x.lineTo(px,py+4);x.lineTo(px-1.5,py);x.fill()}}}
+};
+
+/* joia: vale para qualquer criatura cuja linha pede joia */
+const podeJoia=id=>/^(chudar|asunfler|plomodov|piero)$/.test(id)||(id.startsWith('q_')&&EVO[infoQ(id).i]?.[1]==='joia');
+const inventarioBase=inventario;
+inventario=function(){
+ inventarioBase();const h=[...$('janela').querySelectorAll('h3')].find(e=>e.textContent==='Insígnias');
+ if(h)h.nextElementSibling.textContent=listaInsignias().filter(([,ok])=>ok).map(([n])=>n).join(', ')||'Nenhuma';
+};
+const listaInsignias=()=>[...(GER===1?[['Terra',J.insignia],['Fogo',J.fogo]]:[]),...Object.entries(GIN).map(([k,g])=>[g.nome,J.ins?.[k]])];
+
+/* tela de escolha de geração */
+function telaGeracao(){
+ J=null;
+ abre(`<h2>Escolha sua aventura</h2>${Object.entries(GERACOES).map(([n,p])=>`<button data-g="${n}" style="display:block;width:100%;margin:8px 0;padding:14px"><b style="font-size:18px">Geração ${n}</b><br>${p.nome}<br><small>${p.resumo}</small></button>`).join('')}<button id="ols">SERVIDORES (online)</button>`);
+ $('ols').onclick=()=>tenta(servidores);
+ $('janela').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>comecaGeracao(+b.dataset.g));
+}
+function comecaGeracao(n){
+ usaGeracao(n);try{localStorage.setItem('ponlons_gen',n)}catch(e){}
+ J=conserta(carrega());B=null;dentro=null;dialogo=null;wp={x:345,y:1005};
+ if(J){fecha();msg(`Geração ${n}. Jogo carregado.`)}else inicio();
+}
+/* ===== GERAÇÃO 2: desenhos (estilo próprio: traço grosso, sombra chapada, formas novas) ===== */
+// parte = "caminho|cor" (c corpo, d sombra, l claro, a destaque, b segunda cor, w branco, n escuro, t só traço, g brilho)
+// "<" atrás do corpo · "~" asa (bate) · "^" cauda (balança) · "*" chama/luz (tremula)
+const O=(x,y,r)=>`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`;
+const E2=(x,y,a,b)=>`M${x-a} ${y}a${a} ${b} 0 1 0 ${2*a} 0a${a} ${b} 0 1 0 ${-2*a} 0Z`;
+const ESP=(s)=>s.split(';').filter(Boolean);
+// famílias: [nomes], [tipos], estágio1, extras2, extras3, olhos [x,y,raio,distância,estilo], cores [destaque,segunda], jeito de mover, onde vive
+const F2=[
+/* 0 caracol de cristal */{n:'Lesmito,Caracristal,Geodocol',t:'terra,terra,metal',m:'anda',k:['#7ff0ff','#d9a066'],o:[-34,-8,6,14,0],w:'nas grutas úmidas',
+ p:[`<${O(10,6,30)}|b`,`<M10 6c10 0 10-14 0-14c-18 0-18 28 2 28c26 0 26-44-4-44|t`,`M-40 44C-44 26-38 10-34 4L-16 10C-20 24-6 32 40 36L46 46Z|c`,`M-32 2L-40-18M-20 4L-18-20|t`,O(-40,-20,4)+'|a',O(-18,-22,4)+'|a'],
+ p2:[`M0-22L8-44L18-22Z|a`,`M20-18L34-36L38-12Z|a`],p3:[`M-18-6L-12-32L2-18Z|a`,`M34 2L50-8L42 16Z|a`,`M-36 44L-30 34L-24 45L-12 35L-6 46Z|l`]},
+/* 1 grilo maestro */{n:'Grilito,Saltagrilo,Maestrilo',t:'inseto,inseto,inseto',m:'pula',k:['#ffe14d','#3b2f1e'],o:[-16,-14,8,22,0],w:'nos capinzais barulhentos',
+ p:[`<M14 14L40-14L44 42L50 44|t`,`<M-14 14L-40-14L-44 42L-50 44|t`,E2(0,16,20,24)+'|c',O(0,-10,22)+'|c',`M-10-30C-16-48-30-48-34-40M10-30C16-48 30-48 34-40|t`,`M-12 14Q0 22 12 14M-14 24Q0 32 14 24|t`,`M-8 38L-14 47M8 38L14 47|t`,`M-6 2Q0 8 6 2|t`],
+ p2:[`<~M4 0C24-20 46-14 50 8C34 4 18 10 4 14Z|g`,`<~M-4 0C-24-20-46-14-50 8C-34 4-18 10-4 14Z|g`],p3:[`M-10 8L0 14L10 8L10 18L0 14L-10 18Z|n`,`M18 4L40-26|t`,O(41,-28,3)+'|a',`M-12-30L-8-44L0-34L8-44L12-30Z|a`]},
+/* 2 polvo pintor */{n:'Polvim,Polvarte',t:'agua,psiquico',m:'nada',k:['#ff8fd0','#5b3fa0'],o:[-12,-10,8,24,0],w:'em poças coloridas',
+ p:[`^M-18 10C-30 30-46 20-46 40C-36 30-30 46-20 34C-14 24-12 24-6 16Z|c`,`^M18 10C30 30 46 20 46 40C36 30 30 46 20 34C14 24 12 24 6 16Z|c`,`M-10 16C-18 34-4 40-10 48C4 46 2 30 4 18Z|d`,`M0-42C30-42 34-10 24 10C14 24-14 24-24 10C-34-10-30-42 0-42Z|c`,O(-14,-28,4)+'|l',O(16,-24,3)+'|l',`M-6 8Q0 13 6 8|t`],
+ p2:[`M-28-30C-30-48 6-54 24-42C10-40 0-34-28-30Z|a`,`M2-48L6-56|t`,`M30 14L48-20|t`,`M46-18C40-30 52-36 52-22Z|a`]},
+/* 3 cogumelo andarilho */{n:'Fungito,Fungaral,Micelorde',t:'veneno,veneno,veneno',m:'anda',k:['#c8f560','#f1e0c0'],o:[-10,10,6,20,3],w:'sob troncos caídos',
+ p:[`M-18 0C-22 24-20 36-24 44L-8 44L-4 34L4 34L8 44L24 44C20 36 22 24 18 0Z|b`,`M-42 2C-42-42 42-42 42 2C20-8-20-8-42 2Z|c`,O(-18,-20,7)+'|a',O(12,-24,5)+'|a',O(28,-8,4)+'|a',`M-5 24Q0 20 5 24|t`],
+ p2:[`<M-28 14C-48 10-48 34-34 34Z|b`,`<M28 14C48 10 48 34 34 34Z|b`,`<M-46 8C-48-10-24-10-24 8Z|c`],p3:[`M-20-26C-24-52 24-52 20-26C8-32-8-32-20-26Z|d`,O(0,-42,5)+'|a',`<M26 6C26-12 52-12 50 6Z|c`,`*${O(-40,-26,3)}|g`,`*${O(40,-34,4)}|g`]},
+/* 4 ouriço costureiro */{n:'Espinim,Espinhaço',t:'normal,lutador',m:'pula',k:['#ff7a59','#f6ddb0'],o:[-16,4,6,18,0],w:'em tocas de folhas',
+ p:[`<M-30 26L-48 14L-34 8L-48-12L-28-10L-32-34L-12-22L-4-44L8-24L26-38L26-16L46-20L36 0L50 14L32 18L36 36Z|d`,E2(-2,14,28,26)+'|c',E2(-6,24,16,14)+'|b',O(-8,16,3.5)+'|n',`M-18 40L-20 47L-8 47M14 40L16 47L4 47|t`],
+ p2:[`M-30 14C-50 8-50 34-30 30Z|a`,`M24 14C46 8 46 34 26 30Z|a`,`M-22-12L12-12L8-4L-18-4Z|a`,`^M10-6L30 2L24 10Z|a`]},
+/* 5 golem de blocos */{n:'Tijolim,Muralito,Colossóide',t:'terra,terra,terra',m:'respira',k:['#7ae06a','#8a6248'],o:[-9,-16,5,18,1],w:'entre ruínas',
+ p:[`M-18 20L-6 20L-6 46L-22 46Z|d`,`M6 20L18 20L22 46L6 46Z|d`,`M-22-2L22-2L22 26L-22 26Z|c`,`M-16-30L16-30L16-4L-16-4Z|c`,`M-10 8L2 8L2 18M8 2L16 2|t`,`M-8-6L8-6|t`],
+ p2:[`M-44-2L-24-2L-24 30L-46 30Z|b`,`M24-2L44-2L46 30L24 30Z|b`,`M-16-30Q-6-42 4-30Q12-40 16-30Z|a`],p3:[`<M-34-20L-18-20L-18-2L-34-2Z|b`,`<M18-20L34-20L34-2L18-2Z|b`,`<M-12-46L12-46L12-30L-12-30Z|c`,`M-46 30L-50 44L-24 44L-24 30ZM24 30L24 44L50 44L46 30Z|b`,O(0,10,7)+'|a',`^M16-30L20-48L32-44L28-38L24-42L22-30Z|a`]},
+/* 6 candelabro fantasma */{n:'Velim,Candelarme',t:'fantasma,fantasma',m:'flutua',k:['#8ff7d0','#c9a45a'],o:[-7,8,5,14,2],w:'em casarões vazios',
+ p:[`M-14-6L14-6L16 30Q10 24 8 34Q2 26-2 36Q-8 26-16 30Z|w`,`M-14-6Q-8 4-6-4Q0 6 2-4Q10 2 14-6Z|l`,`*M0-40C14-26 10-10 0-8C-10-10-14-26 0-40Z|a`,`M0-8V-4|t`,E2(0,38,22,6)+'|b'],
+ p2:[`M-16 18C-34 22-36 8-34 0L-28 0C-30 12-24 14-16 12Z|b`,`M16 18C34 22 36 8 34 0L28 0C30 12 24 14 16 12Z|b`,`*M-31-22C-22-14-25-2-31-1C-38-2-40-14-31-22Z|a`,`*M31-22C40-14 37-2 31-1C24-2 22-14 31-22Z|a`,`M-37 0L-25 0M25 0L37 0|t`]},
+/* 7 pernalta bailarina */{n:'Flaminho,Flamirosa',t:'fada,fada',m:'balanca',k:['#ffd6ef','#ffb347'],o:[14,-30,5,0,0],w:'à beira dos lagos calmos',
+ p:[`M-4 20L-6 46L-14 46M8 18L20 30L10 36|t`,`<^M-20 4C-44-6-44 18-48 24C-34 20-28 26-16 16Z|a`,E2(-4,8,22,16)+'|c',`M6 4C20-4 2-22 8-32C12-44 30-40 26-28C22-24 16-26 16-22C16-14 28-6 16 10Z|c`,`M24-34C36-32 34-22 32-18C30-24 26-24 22-26Z|b`,`M-18 4C-6 0 4 6 6 14C-6 16-14 12-18 4Z|l`],
+ p2:[`<~M-6 2C-24-36-48-22-46-14C-34-18-36-6-26-8C-30 2-18 0-16 10Z|l`,`M10-38L6-54L16-44L22-56L24-40Z|a`,`M-18 22C-10 36 12 36 18 22C8 28-6 28-18 22Z|a`]},
+/* 8 elefante sonhador */{n:'Trombim,Trombeta,Mentefante',t:'psiquico,psiquico,psiquico',m:'respira',k:['#ffe36e','#ffc2dd'],o:[-10,-12,5,20,3],w:'em jardins silenciosos',
+ p:[`M-20 24L-22 44L-8 44L-8 30L8 30L8 44L22 44L20 24Z|d`,E2(0,14,24,20)+'|c',`<M-16-20C-48-44-52 12-18 4Z|b`,`<M16-20C48-44 52 12 18 4Z|b`,O(0,-10,20)+'|c',`^M-6-2C-8 18-4 30-18 28C-22 30-18 38-10 36C8 34 4 14 6-2Z|c`,`M-6 8L2 8M-6 16L0 16|t`],
+ p2:[`M-10-28L0-40L10-28L0-22Z|a`,`M-12 2C-20 6-22 14-18 18C-16 12-12 10-8 8ZM12 2C20 6 22 14 18 18C16 12 12 10 8 8Z|w`],p3:[`*${O(-30,-40,6)}|a`,`*${O(32,-38,5)}|b`,`*${O(0,-52,4)}|a`,`<M-40 30C-52 44 52 44 40 30C20 40-20 40-40 30Z|a`,`M-18 10Q0 20 18 10L14 26Q0 34-14 26Z|b`]},
+/* 9 arraia */{n:'Arraiote,Voltarraia',t:'raio,raio',m:'nada',k:['#fff04d','#4a5bd0'],o:[-11,-6,6,22,0],w:'planando sobre águas elétricas',
+ p:[`<^M0 16C6 30-8 36 4 48L-4 40L4 34L-6 22Z|a`,`~M0-24C14-18 26-10 50-12C36 2 22 16 0 20C-22 16-36 2-50-12C-26-10-14-18 0-24Z|c`,`M-6 6Q0 12 6 6|t`,`M-24-2L-16 4L-22 6ZM24-2L16 4L22 6Z|a`],
+ p2:[`M-10-22L-18-40L-6-30L-8-44L4-24Z|a`,`*M-50-12L-44-22L-40-14L-34-24Z|a`,`*M50-12L44-22L40-14L34-24Z|a`,`M-10 12L2 8L-2 14L10 10L-6 24L0 15Z|w`]},
+/* 10 aranha tecelã */{n:'Teinha,Teceloa,Aracnarca',t:'inseto,veneno,sombrio',m:'anda',k:['#ff4f7a','#d8c8ff'],o:[-8,6,5,16,0],w:'em teias entre as árvores',
+ p:[`<M-12 10L-34 0L-44 26M-12 18L-32 20L-36 42M12 10L34 0L44 26M12 18L32 20L36 42|t`,O(0,-8,20)+'|d',O(0,16,17)+'|c',`M-8 30L-6 38L-2 31M8 30L6 38L2 31|t`,O(0,-12,5)+'|a'],
+ p2:[`<M-14 2L-30-30L-48-14M14 2L30-30L48-14|t`,`M-10-18L0-8L10-18L0-28Z|a`,`M0-28V-50|t`],p3:[`M-22-20C-28-44-12-42-8-28ZM22-20C28-44 12-42 8-28Z|b`,`M-14 0L-10-16L-4-4L0-20L4-4L10-16L14 0Z|a`,`<M-40-40L40 30M40-40L-40 30M0-48L0 40|t`]},
+/* 11 canguru pugilista */{n:'Pulim,Boxuru,Campeguru',t:'lutador,lutador,lutador',m:'pula',k:['#e8384f','#ffe0b0'],o:[-6,-24,4,14,1],w:'nas planícies de treino',
+ p:[`<^M10 24C28 38 44 36 50 46L20 44C10 40 6 34 6 28Z|c`,`M-14 24C-28 30-20 42-26 46L2 46L-4 40L-6 28Z|c`,`M-14-8C-18 14-16 26 0 32C16 28 18 12 12-6Z|c`,`M-8 8C-6 24 6 26 8 8Z|b`,`M-12-34L-18-52L-4-38L6-52L8-34C16-28 14-12 0-10C-14-10-20-18-22-22C-18-26-14-28-12-34Z|c`,`M-20-20L-14-19|t`],
+ p2:[O(-24,6,10)+'|a',O(18,12,9)+'|a',`M-16-34L10-34L10-28L-16-28Z|a`],p3:[O(-28,4,14)+'|a',O(24,8,13)+'|a',`M-16 16L16 16L16 24L-16 24Z|n`,O(0,20,6)+'|b',`<^M10-32L38-40L30-28L40-22L12-26Z|a`,`<M-12-6L-36-2L-26 8L-10 6Z|d`]},
+/* 12 salamandra de carvão */{n:'Carvito,Fornax',t:'fogo,fogo',m:'anda',k:['#ffb02e','#4a3b3b'],o:[-34,4,5,11,0],w:'dentro de fornalhas antigas',cor:'#5a4444',
+ p:[`<^M24 24C44 26 46 8 40 0C52 8 54 38 24 38Z|c`,`M-18 34L-24 46L-12 46L-8 36M14 36L14 46L26 46L22 32|t`,E2(8,28,26,14)+'|c',`M-44 14C-46-8-12-10-10 12C-8 30-42 32-44 14Z|c`,`*M40 2C32-12 40-20 40-28C52-14 50-4 40 2Z|a`,`M-4 24L4 30L12 22L20 32M-34 22Q-26 26-18 22|t`],
+ p2:[`*M-6 16C-10 0-2-2 0-14C8-2 10 8 6 14Z|a`,`*M10 16C8 2 18-4 18-16C28 0 26 10 22 18Z|a`,`*M-30-6C-36-18-28-22-28-32C-18-20-18-12-20-6Z|a`,O(8,30,5)+'|a',O(24,26,3)+'|a']},
+/* 13 planta caçadora */{n:'Bocaflor,Devoraflor',t:'planta,planta',m:'balanca',k:['#ff5a78','#3f8f3a'],o:[-10,-32,5,20,1],w:'em brejos floridos',
+ p:[`M0 40C-4 24 8 12 0-4|t`,`M0 36C-20 24-38 30-44 42C-26 48-10 46 0 40ZM0 36C20 24 38 30 44 42C26 48 10 46 0 40Z|b`,`M-26-16C-32-52 32-52 26-16C18 4-18 4-26-16Z|c`,`M-24-18L-16-10L-10-18L-3-9L4-18L11-10L17-18L24-12C12 2-12 2-24-18Z|n`,O(-18,-38,3)+'|l',O(16,-40,4)+'|l'],
+ p2:[`<M-24-20C-46-24-44-44-42-48C-30-40-20-38-18-30ZM24-20C46-24 44-44 42-48C30-40 20-38 18-30Z|a`,`^M4 22C30 22 30 2 44 4|t`,E2(46,2,8,6)+'|c',`<M-4 14C-30 0-46 8-50 18C-30 18-20 24-4 22Z|b`]},
+/* 14 toupeira broca */{n:'Brocalim,Perfurax',t:'metal,metal',m:'respira',k:['#cfd8e6','#e89a6a'],o:[-9,-10,3.5,18,3],w:'em túneis de minério',
+ p:[`M-30 44C-36 6-20-26 0-26C20-26 36 6 30 44Z|c`,`M-9 4L0 28L9 4Z|a`,`M-6 10L5 13M-4 17L3 19|t`,E2(0,2,11,8)+'|b',`M-28 26L-46 34L-34 36L-44 44L-20 38ZM28 26L46 34L34 36L44 44L20 38Z|a`],
+ p2:[`M-24-12C-22-42 22-42 24-12Z|a`,O(0,-28,6)+'|w',`<M-30 10L-50-6L-40 16ZM30 10L50-6L40 16Z|a`,`M-14-36L0-56L14-36Z|b`]},
+/* 15 pinguim nobre */{n:'Gelim,Pinguarte,Pinglorde',t:'gelo,gelo,gelo',m:'balanca',k:['#ffb03a','#ffffff'],o:[-9,-18,5,18,0],w:'em banquisas',cor:'#3f6f9f',
+ p:[`M-24 8C-40 24-36 32-30 32L-20 22ZM24 8C40 24 36 32 30 32L20 22Z|d`,`M0-40C24-40 26-10 26 12C28 50-28 50-26 12C-26-10-24-40 0-40Z|c`,`M0-22C8-32 22-24 14-6C22 10 18 38 0 38C-18 38-22 10-14-6C-22-24-8-32 0-22Z|b`,`M-6-10L0 0L6-10Z|a`,`M-16 42L-20 47L-4 47L-6 42M16 42L20 47L4 47L6 42|t`],
+ p2:[`M-24 6Q0 16 24 6L24 14Q0 24-24 14Z|a`,`^M14 14L26 34L14 32Z|a`],p3:[`M-18-36L-22-56L-8-46L0-58L8-46L22-56L18-36Z|a`,`<M-22 0L-48 44L48 44L22 0Z|l`,`M36-20L36 40|t`,`M36-34L44-22L36-14L28-22Z|g`]},
+/* 16 camaleão mascarado */{n:'Camalim,Camaleon',t:'veneno,psiquico',m:'anda',k:['#ffd23f','#7b4fc0'],o:[-24,-12,8,0,2],w:'mudando de lugar nos galhos',cor:'#57b06a',
+ p:[`^M18 14C50 4 52 44 30 44C16 44 16 26 30 26C38 28 34 36 30 34C24 34 24 38 30 38C46 38 42 14 18 24Z|c`,`M-6 24L-14 44L-4 40M12 24L14 44L24 40|t`,`M-44-2C-40-26-14-28-6-12C10-14 26 2 22 18C12 30-14 28-18 12C-30 14-44 8-44-2Z|c`,`M-42 2L-22 6|t`,O(2,4,4)+'|a',O(12,14,3)+'|a'],
+ p2:[`M-34-20C-26-44 4-40-4-14C-10-24-22-24-34-20Z|b`,`M-6-10L0-22L6-8L14-16L16-2L24-6L22 10Z|a`,`^M-44 2C-52 6-50 18-40 16C-46 14-44 8-36 8Z|a`]},
+/* 17 baiacu dirigível */{n:'Balonim,Zepelindo',t:'voador,voador',m:'voa',k:['#ff6b5c','#ffe9a8'],o:[-22,-10,6,16,0],w:'nas correntes de vento',
+ p:[`<^M22-4L48-22L42-2L48 18Z|a`,E2(-4,-2,32,28)+'|c',`M-34 4C-18 30 14 28 26 6C6 14-16 14-34 4Z|b`,`M-26 4Q-20 10-14 4|t`,`~M2-2C20 4 22 20 10 22C2 16 0 8 2-2Z|a`,`M-12 25L-14 34M8 25L10 34|t`,`M-22 34L18 34L14 44L-18 44Z|d`],
+ p2:[`M-16-28L-6-46L2-28ZM2-28L14-42L18-24Z|a`,`M-4-30V-50|t`,`^M-4-50L18-46L-4-40Z|a`,O(-8,39,3)+'|w',O(6,39,3)+'|w']},
+/* 18 bobo da corte sombrio */{n:'Mascarim,Arlequimbra',t:'sombrio,sombrio',m:'flutua',k:['#ff3f7f','#f4efe6'],o:[-9,-16,5,18,1],w:'onde as sombras se encontram',
+ p:[`<M-18 2C-30 30-8 24-14 46C0 34 2 44 6 34C10 46 16 30 26 42C20 24 28 20 18 2Z|d`,`M-22-18C-22-46 22-46 22-18C22 4 8 14 0 16C-8 14-22 4-22-18Z|b`,`M-8 0Q0 8 8 0M-9-28L-9-24M9-8L9-2|t`,`M-22-22C-36-44-46-30-42-20C-38-30-30-26-22-14ZM22-22C36-44 46-30 42-20C38-30 30-26 22-14Z|c`,O(-42,-18,4)+'|a',O(42,-18,4)+'|a'],
+ p2:[`M-10-38C-16-56 8-56 4-44C16-54 24-40 10-36Z|a`,`~M-28 8C-46 0-52 18-42 26C-44 16-36 16-30 20Z|b`,`~M28 8C46 0 52 18 42 26C44 16 36 16 30 20Z|b`,`M-20 8L-10 20L0 12L10 20L20 8L14 4L-14 4Z|a`]},
+/* 19 estrela viva */{n:'Estrelim,Astrofauno',t:'luz,luz',m:'flutua',k:['#ffffff','#ff9ecb'],o:[-9,-4,6,18,0],w:'onde caem estrelas',
+ p:[`M0-40L11-13L40-10L18 8L26 38L0 21L-26 38L-18 8L-40-10L-11-13Z|c`,`M-6 10Q0 16 6 10|t`,O(-16,7,3)+'|b',O(16,7,3)+'|b'],
+ p2:[`<*M0-52L6-30L22-44L18-24L44-28L28-10L52 2L28 6L40 26L18 18L18 46L4 26L-10 48L-12 24L-34 36L-24 14L-50 12L-28 0L-46-20L-22-18L-28-42L-8-28Z|g`,`<M-44-6C-20-24 20-24 44-6|t`,O(-44,-4,4)+'|a',O(44,-4,4)+'|a']},
+/* 20 dragão-casulo */{n:'Larvadraco,Casuldraco,Draconáutico',t:'dragao,dragao,dragao',m:'voa',k:['#5ff0c8','#ffd76a'],o:[-28,-18,6,14,1],w:'em ninhos de seda no alto',
+ p:[O(30,30,10)+'|d',O(16,26,13)+'|c',O(0,16,15)+'|d',O(-18,-8,21)+'|c',`M-30-26L-36-44L-20-28ZM-10-28L-2-44L0-24Z|b`,`M-32 0Q-26 4-20 0|t`],
+ p2:[`M-4-6C22-24 46 0 42 24C36 42 12 44 2 30C-8 16-10 2-4-6Z|a`,`M6-4L36 14M0 10L30 32M14-10L42 8|t`],p3:[`<~M6-14C20-52 48-52 52-30C40-36 44-20 32-22C36-8 22-8 12 0Z|b`,`<~M-6-14C-14-46-40-56-50-40C-38-40-40-28-30-26C-34-16-24-14-16-12Z|b`,`M30 30C46 34 50 18 46 8L52 4L40 0L38 10C40 22 34 24 28 22Z|c`,`M4-2L10-16L14-2L22-14L22 2Z|a`]},
+/* 21 dínamo */{n:'Pilhito,Dinamono,Dinamonte',t:'raio,raio,metal',m:'respira',k:['#ffe93b','#5a6273'],o:[-9,-8,6,18,2],w:'perto de máquinas paradas',
+ p:[`M-6-34L6-34L6-24L-6-24Z|b`,`M-20-24L20-24L20 30L-20 30Z|c`,`M-20 12L20 12L20 30L-20 30Z|b`,`M4-4L-6 8L0 8L-4 18L8 4L2 4Z|a`,`M-12 30L-14 44L-22 46M12 30L14 44L22 46|t`],
+ p2:[`M-20 0C-40-4-40 20-44 26M20 0C40-4 40 20 44 26|t`,O(-44,28,6)+'|a',O(44,28,6)+'|a',`*M-4-34L-12-50L0-44L4-56L10-40Z|a`],p3:[`<${O(0,-4,38)}|t`,`<*${O(-38,-4,6)}|a`,`<*${O(38,-4,6)}|a`,`<*${O(0,-42,6)}|a`,`M-30-26L-20-26L-20-10L-30-10ZM20-26L30-26L30-10L20-10Z|b`]},
+/* 22 carneiro-nuvem */{n:'Lanim,Nimbelha',t:'fada,voador',m:'flutua',k:['#8fd8ff','#8a6a9a'],o:[-8,-2,4,16,3],w:'dormindo sobre neblina',cor:'#f6dcec',
+ p:[`M-14 24L-16 40M14 24L16 40M-4 28L-4 44M6 28L6 44|t`,`M-30 24C-52 22-46-6-30-6C-36-32-6-40 0-24C10-40 40-30 30-6C50-6 50 24 28 24C22 36 6 34 0 26C-8 36-24 34-30 24Z|c`,E2(0,2,15,17)+'|b',`M-4 10Q0 13 4 10|t`,`M-12-12C-30-22-34 4-20 2C-28-4-22-12-12-6ZM12-12C30-22 34 4 20 2C28-4 22-12 12-6Z|l`],
+ p2:[`<~M-28-4C-44-36-52-18-50-8C-44-16-42-2-34 0Z|w`,`<~M28-4C44-36 52-18 50-8C44-16 42-2 34 0Z|w`,`M-6-30C-10-48 10-48 6-30Z|a`,`*M-22 38L-28 46L-16 46ZM22 38L16 46L28 46Z|a`]},
+/* 23 peixe-lanterna abissal */{n:'Abissim,Abissauro',t:'agua,sombrio',m:'nada',k:['#b8ff5a','#22314f'],o:[-18,-12,7,0,2],w:'no fundo escuro das águas',cor:'#3a5a86',
+ p:[`<^M20 2L48-18L40 4L50 24Z|d`,`M-40-2C-40-30 8-34 26 2C14 30-22 34-38 16L-12 10Z|c`,`M-38 15L-32 6L-28 13L-22 7L-18 11L-12 10|t`,`M-8-24C-10-48-32-48-38-34|t`,`*${O(-39,-30,6)}|a`],
+ p2:[`M-6-24L4-44L8-22L18-32L18-12Z|a`,`~M0 8L18 26L-4 22Z|a`,`M-10 22L-14 42L-4 26M8 20L12 40L16 18|t`,O(2,-6,3)+'|a',O(12,0,3)+'|a',`*${O(-46,-18,3)}|g`]}];
+/* ===== GERAÇÃO 2: iniciais (cada estágio é um desenho próprio), lendários e míticos ===== */
+const INI2=[
+{t:'fogo',n:['Faiscoelho','Braselebre','Solarlebre'],k:['#ffd23f','#fff0d0'],cor:'#f0582e',m:'pula',jeito:'impaciente e corajoso',hist:'corre antes de pensar e nunca abandona um amigo',
+ golpe:['Cometa Saltitante','queima'],basico:'Patada Fagulha',atr:{atq:112,def:94,vel:70},
+ o:[[-10,0,6,20,0],[-9,-8,5,18,1],[-9,-12,5,18,1]],p:[
+ [`*M-10-14C-30-30-26-48-16-48C-20-34-6-30-4-16Z|a`,`*M10-14C30-30 26-48 16-48C20-34 6-30 4-16Z|a`,O(0,6,23)+'|c',E2(0,32,15,13)+'|c',`M-6 12Q0 17 6 12|t`,E2(0,34,8,8)+'|b',`M-14 42L-20 47L-6 47M14 42L20 47L6 47|t`,`*${O(20,32,7)}|a`],
+ [`<*M16 20C44 22 48-2 38-14C54-6 56 34 20 36Z|a`,`M-12 14C-20 26-12 34-26 46L-8 46L0 30L8 46L26 46C12 34 20 26 12 14Z|c`,`M-14 0C-16 24 16 24 14 0Z|b`,`*M-12-18C-34-28-36-52-24-54C-26-36-6-36-2-20Z|a`,`*M12-18C34-28 36-52 24-54C26-36 6-36 2-20Z|a`,`M-18-8C-18-28 18-28 18-8C16 6-16 6-18-8Z|c`,`M-5 0Q0 4 5 0|t`,`M-14 8L-28 16L-24 22L-10 16ZM14 8L28 16L24 22L10 16Z|d`],
+ [`<*M0-30C-40-44-52-14-46 8C-40-6-34-6-30 2C-44 18-30 36-16 34C-30 20-12 10 0 6C12 10 30 20 16 34C30 36 44 18 30 2C34-6 40-6 46 8C52-14 40-44 0-30Z|a`,`M-14 10L-26 30L-20 46L-34 46L-36 26L-22 6ZM14 10L26 30L20 46L34 46L36 26L22 6Z|d`,`M-16-4L16-4L10 30L-10 30Z|c`,`M-9 2L9 2L4 20L-4 20Z|b`,`*M-10-22C-30-34-40-54-20-58C-24-44-8-40-2-26Z|a`,`*M10-22C30-34 40-54 20-58C24-44 8-40 2-26Z|a`,`M-17-12C-16-32 16-32 17-12L0 6Z|c`,`M-4-4Q0 0 4-4|t`,`M0 8L6 16L0 24L-6 16Z|a`,O(-28,10,8)+'|a',O(28,10,8)+'|a']]},
+{t:'agua',n:['Axolim','Axomar','Leviaxol'],k:['#ff8fb5','#d6f6ff'],cor:'#35b8d8',m:'nada',jeito:'calmo e risonho',hist:'cura os amigos cantando dentro d\'água',
+ golpe:['Sino das Marés','cura'],basico:'Bolha Certeira',atr:{atq:92,def:118,vel:66},
+ o:[[-13,-6,5,26,3],[-12,-14,5,24,0],[-30,-22,6,16,0]],p:[
+ [`~M-22-12L-46-28L-36-10L-50-4L-34 2L-44 14L-20 6Z|a`,`~M22-12L46-28L36-10L50-4L34 2L44 14L20 6Z|a`,`^M8 24C30 22 40 34 48 24C46 46 20 46 0 36Z|d`,E2(0,26,15,15)+'|c',E2(0,-4,27,21)+'|c',E2(0,32,8,8)+'|b',`M-8 6Q0 14 8 6|t`,`M-12 38L-18 46M12 38L18 46|t`],
+ [`^M12 22C42 10 46 30 50 4C58 40 30 50 6 40Z|d`,`~M-16-22L-38-48L-28-26L-48-24L-28-14L-40-2L-18-8Z|a`,`~M16-22L38-48L28-26L48-24L28-14L40-2L18-8Z|a`,`M-16 0C-24 20-20 40 0 42C20 40 24 20 16 0Z|c`,`M-8 6C-14 24-8 36 0 36C8 36 14 24 8 6Z|b`,E2(0,-13,23,18)+'|c',`M-7-4Q0 3 7-4|t`,`~M-18 10C-36 12-38 26-32 30C-28 20-22 22-16 20ZM18 10C36 12 38 26 32 30C28 20 22 22 16 20Z|d`,O(0,-28,4)+'|a'],
+ [`<^M16 22C50 14 36-18 50-30C62 10 58 48 20 46Z|d`,`M-20-10C-34 10-18 14-22 28C-28 46 8 52 28 40C44 28 24 14 12 20C-2 26-10 18-2 6C8-8 6-24-8-28Z|c`,`M-14-6C-24 8-8 14-14 28C-14 40 6 42 16 38C-4 34-4 22 0 12C4 0 0-10-6-14Z|b`,`~M-20-32L-36-54L-18-46L-14-56L-6-40ZM-4-36L14-54L10-38L30-42L8-26Z|a`,`M-44-16C-44-40-6-44 0-22C4-6-14-2-24-6C-36-4-44-8-44-16Z|c`,`M-42-10Q-34-6-26-10|t`,`~M2 0L32-12L22 2L40 4L8 14Z|a`,O(-4,24,3)+'|a',O(8,30,3)+'|a',O(22,32,3)+'|a']]},
+{t:'planta',n:['Brotatu','Tatuflor','Tatubaobá'],k:['#ff7ab8','#c9a06a'],cor:'#69b842',m:'balanca',jeito:'paciente e teimoso',hist:'guarda sementes na carapaça e protege quem descansa nela',
+ golpe:['Raízes Famintas','drena'],basico:'Rolada Verde',atr:{atq:100,def:112,vel:54},
+ o:[[-28,14,5,13,0],[-30,8,5,13,0],[-32,6,5,13,1]],p:[
+ [`M-16 36L-18 46L-8 46L-6 38M16 36L18 46L28 46L26 34|t`,`M-20 38C-20-6 40-6 38 36Z|c`,`M-4 36C-4 6 6 4 8 4M14 36C16 8 24 10 24 12|t`,`M-40 22C-44 0-10 0-10 22C-12 34-36 36-40 22Z|b`,`M-36 4L-44-14L-28 2ZM-18 2L-12-14L-10 8Z|b`,`M-30 28Q-26 31-21 28|t`,`^M8 6C0-14 12-20 14-10C18-24 34-18 22-6C20-2 14 0 8 6Z|a`],
+ [`M-16 34L-22 46L-8 46L-4 36M20 34L20 46L34 46L32 30|t`,`^M36 30C48 30 52 20 50 14C44 20 40 18 34 20Z|b`,`M-22 36C-30-20 46-20 42 34Z|c`,`M-8 34C-10 0 6-8 8-8M12 34C10 0 20-4 24-4M30 34C30 14 34 12 36 10|t`,`M-44 16C-50-10-14-14-12 14C-12 30-40 32-44 16Z|b`,`M-40-2L-50-22L-32-6ZM-22-4L-14-22L-12 4Z|b`,`M-34 22Q-28 26-22 22|t`,`M10-10C-6-22 0-36 10-24C10-44 30-42 26-24C40-34 46-18 28-12Z|a`,O(18,-20,6)+'|l',`^M-8-12C-20-24-6-30-2-18Z|c`],
+ [`M-24 30L-28 46L-10 46L-8 32M24 30L22 46L42 46L40 26|t`,`M-28 36C-38-16 50-22 46 32Z|d`,`M-10 34C-12 4 2-6 6-8M20 34C20 6 28 0 30 0|t`,`M2-10C6-24 0-28 4-34L20-34C16-24 22-18 18-10Z|b`,`^M10-28C-18-22-28-46-6-46C-10-62 22-62 22-50C44-60 52-34 34-32C36-22 18-20 10-28Z|c`,O(-6,-38,4)+'|a',O(20,-44,4)+'|a',O(34,-38,3)+'|a',`M-46 16C-54-14-14-20-12 12C-10 32-42 36-46 16Z|b`,`M-42-4C-56-12-52-28-48-30C-46-20-38-18-32-10ZM-22-8C-14-14-14-26-10-28C-6-16-10-6-14 0Z|a`,`M-36 24Q-28 29-20 24|t`]]},
+{t:'voador',n:['Planelo','Planarco','Aeronarca'],k:['#ffd76a','#f3ecff'],cor:'#7d8fe8',m:'voa',jeito:'curioso e brincalhão',hist:'aprendeu a planar antes de aprender a andar',
+ golpe:['Ciclone Planador','area'],basico:'Rasante Cortante',atr:{atq:100,def:92,vel:74},
+ o:[[-8,-10,6,16,0],[-8,-16,5,16,0],[-8,-22,5,16,1]],p:[
+ [`~M-10 2L-40 14L-34 20L-36 30L-12 22ZM10 2L40 14L34 20L36 30L12 22Z|a`,`^M4 24C24 40 36 26 30 16C44 22 38 48 10 40Z|d`,E2(0,14,15,17)+'|c',O(0,-8,19)+'|c',`M-14-22L-24-40L-4-28ZM14-22L24-40L4-28Z|d`,E2(0,18,8,10)+'|b',`M-4-1Q0 3 4-1|t`,`M-8 30L-12 40M8 30L12 40|t`],
+ [`~M-8-4C-24-22-42-22-52-12L-38-6L-46 8L-30 6L-30 20L-12 16ZM8-4C24-22 42-22 52-12L38-6L46 8L30 6L30 20L12 16Z|a`,`^M2 24C8 44 30 44 40 36L34 34L44 24C30 30 18 34 12 20Z|d`,`M-12-4L12-4L8 30L-8 30Z|c`,`M-6 2L6 2L3 24L-3 24Z|b`,O(0,-14,17)+'|c',`M-12-26L-28-48L-10-36L-4-30ZM12-26L28-48L10-36L4-30Z|d`,`M-4-8Q0-4 4-8|t`,`M-6 30L-10 40M6 30L10 40|t`],
+ [`<~M-6-10C-22-46-48-40-54-22L-42-22L-50-6L-36-10L-42 10L-26 2L-26 20L-8 10Z|d`,`<~M6-10C22-46 48-40 54-22L42-22L50-6L36-10L42 10L26 2L26 20L8 10Z|d`,`~M-8 2L-38 26L-20 24L-22 40L-4 18ZM8 2L38 26L20 24L22 40L4 18Z|a`,`^M0 28C-4 40 8 42 2 54L16 40C8 36 12 30 8 26Z|a`,`M-14-10C-18 16-8 34 0 36C8 34 18 16 14-10Z|c`,`M-8-4L0 6L8-4L4 20L-4 20Z|b`,O(0,-20,16)+'|c',`M-10-32C-30-40-34-56-32-58C-22-48-10-48-2-36ZM10-32C30-40 34-56 32-58C22-48 10-48 2-36Z|a`,`M-4-14Q0-11 4-14|t`,`M0-38L5-46L0-54L-5-46Z|a`]]}];
+// lendários (8) e míticos (4): [id, nome, tipo, cor, [destaque, segunda], movimento, olhos, partes, história]
+const UNICOS=[
+['zl0','Tectarugo','terra','#8a9a5a',['#ffd76a','#6b4a2a'],'respira',[-34,10,4,10,3],[`M-28 34L-30 47L-14 47L-12 36M16 36L18 47L34 47L32 32|t`,`M-24 36C-24 0 40 0 40 36Z|b`,`M-46 18C-48 2-24 2-22 20C-22 34-44 34-46 18Z|c`,`M-16 12L-6-18L4 12ZM0 12L14-34L26 12ZM22 14L32-8L40 18Z|c`,`M10-20L14-34L19-19Z|w`,`M14-34C8-46 20-48 16-58|t`,`M-6-4L-6-12M30 2L34-2|t`],'uma montanha que anda uma vez por século'],
+['zl1','Fenicéu','fogo','#ff6a3d',['#ffe14d','#c8327a'],'voa',[-6,-20,4,12,1],[`<*M0 6C-20-20-46-26-52-44C-40-34-30-40-26-28C-20-40-6-26 0-10C6-26 20-40 26-28C30-40 40-34 52-44C46-26 20-20 0 6Z|b`,`<*^M-6 20C-26 34-10 44-28 54C0 48-4 40 4 36C8 44 0 48 8 54C30 42 8 34 6 20Z|a`,`M0-8C16 0 12 26 0 30C-12 26-16 0 0-8Z|c`,O(0,-18,13)+'|c',`M-3-12L0-5L3-12Z|a`,`*M-6-30C-10-48 0-44 0-56C4-44 14-46 6-30Z|a`],'nasce de novo a cada pôr do sol'],
+['zl2','Maregrão','agua','#2a7fd0',['#8ff0ff','#f0f8ff'],'nada',[-30,4,4,0,0],[`<^M30 8C42 4 40-20 54-22C50-4 56 8 48 18C50 28 36 22 30 18Z|d`,`M-48 6C-48-28 4-32 34 8C36 20 30 26 20 30C-6 44-48 32-48 6Z|c`,`M-46 16C-24 26 8 24 30 16C14 40-34 42-46 16Z|b`,`M-38 24L-34 30M-26 27L-23 34M-12 28L-10 36|t`,`~M-6 18C4 34 18 34 22 42C4 46-12 34-6 18Z|d`,`*M-14-24C-24-40-34-38-30-48C-20-42-12-50-12-34C-6-50 6-40 8-46C6-32-4-36-8-22Z|a`],'seu canto muda a direção das correntes'],
+['zl3','Selvarão','planta','#4a9a4a',['#ffb3d9','#8a6038'],'respira',[-10,-10,4,14,3],[`M-22 14L-28 46L-18 46L-10 22M10 22L16 46L26 46L22 14|t`,`M-24 0C-24-16 26-16 26 6C24 24-22 26-24 0Z|b`,`M-18-4C-24-24 4-26 4-8C4 6-14 10-18-4Z|b`,`<M-18-18C-34-22-30-40-46-40C-42-32-46-28-52-28C-44-20-36-14-22-10ZM2-20C20-22 14-44 34-46C30-38 36-34 44-36C36-24 24-16 8-10Z|d`,O(-44,-42,5)+'|a',O(32,-48,6)+'|a',O(14,-36,4)+'|a',`M-8 2Q-6 4-2 2M-24 14C-10 24 14 24 26 8|t`,`M26 4C40-4 44 6 46 0C50 14 36 18 26 14Z|c`],'onde pisa nasce floresta'],
+['zl4','Trovanthor','raio','#f2c20f',['#ffffff','#3a3a5a'],'respira',[-30,-18,4,9,1],[`M-22 18L-32 32L-22 46M-6 22L-2 34L-12 46M16 20L26 34L18 46M28 14L42 26L40 46|t`,`M-20 0C0-14 36-6 36 14C30 30-6 30-18 20Z|c`,`M-42-18C-38-34-18-32-14-20L-10 8L-24 12L-30-6C-40-6-46-10-42-18Z|c`,`<*M-20-18L-2-48L-4-30L12-44L6-22L24-30L8-8Z|a`,`*^M34 8L48-4L42 10L54 6L38 24Z|a`,`M-34-28L-44-46L-26-32ZM-22-30L-18-48L-14-26Z|b`,`M0 4L10 8L4 16L16 18|t`],'galopa de nuvem em nuvem durante as tempestades'],
+['zl5','Glaciara','gelo','#9fe6ff',['#ffffff','#5a86d8'],'flutua',[-7,-16,4,14,3],[`<~M-6 0L-48-38L-36-6L-52 4L-30 12L-42 34L-6 18Z|b`,`<~M6 0L48-38L36-6L52 4L30 12L42 34L6 18Z|b`,`M-10-4L10-4L22 44L8 36L0 50L-8 36L-22 44Z|c`,O(0,-15,14)+'|a',`M-14-24L-18-46L-7-32L0-54L7-32L18-46L14-24Z|c`,`M-3-7Q0-5 3-7|t`,`*M0 8L7 18L0 28L-7 18Z|a`],'a rainha que desenha flocos um a um'],
+['zl6','Titanauro','metal','#8d9bb3',['#ff5a5a','#4a5266'],'respira',[-7,-28,4,14,2],[`M-22 14L-6 14L-6 46L-28 46ZM6 14L22 14L28 46L6 46Z|b`,`M-28-14L28-14L18 18L-18 18Z|c`,`M-14-38L14-38L16-16L-16-16Z|c`,`M-28-14L-50-8L-50 22L-36 22L-36-2ZM28-14L50-8L50 22L36 22L36-2Z|b`,`<M-10-38L-22-56L-2-44ZM10-38L22-56L2-44Z|a`,`*${O(0,0,9)}|a`,`M-18-26L-16-22M14-22L18-26M-22 30L-8 30M8 30L22 30|t`],'guardião de uma cidade que já não existe'],
+['zl7','Noctarca','sombrio','#4a3a72',['#d9b8ff','#1d1833'],'voa',[-8,-14,5,16,1],[`<~M-4-4C-30-30-50-10-52 16C-42 6-36 10-34 20C-26 10-20 14-18 24C-12 14-6 16-4 22Z|b`,`<~M4-4C30-30 50-10 52 16C42 6 36 10 34 20C26 10 20 14 18 24C12 14 6 16 4 22Z|b`,`M-12-8C-18 14-10 34 0 46C10 34 18 14 12-8Z|c`,`M-18-18C-18-36 18-36 18-18C12 0-12 0-18-18Z|c`,`M-14-26C-24-48-4-56 6-50C-8-48-12-40-6-30ZM14-26C24-36 22-46 34-48C32-34 26-24 14-18Z|a`,`*M0 6C10 10 6 22-4 20C4 18 4 12 0 6Z|a`],'carrega a lua nas asas'],
+['zm0','Orinexo','psiquico','#ff6fc0',['#7ff0ff','#fff0fb'],'flutua',[0,-4,11,0,2],[`<*M-50 0C-24-30 24-30 50 0C24 30-24 30-50 0Z|g`,`M0-30L26-4L0 34L-26-4Z|c`,`M0-30L0-16M-26-4L-14-4M26-4L14-4M0 34L0 14|t`,`*^${O(-40,-24,8)}|a`,`*^${O(40,-24,8)}|b`,`*^${O(-34,30,6)}|b`,`*^${O(34,30,6)}|a`,`*M-8-42L0-54L8-42L0-36Z|a`],'vê todos os futuros e escolhe o mais gentil'],
+['zm1','Cronodraco','dragao','#3f5ad8',['#ffd76a','#8ff0e0'],'voa',[-31,-26,4,9,1],[`<~${O(14,-12,30)}|t`,`<~M14-42L14-36M44-12L38-12M14 18L14 12M-16-12L-10-12M14-12L14-30M14-12L28-6|t`,`M-30-20C-4-22-12 8 6 14C28 22 40 6 38-6C52 6 46 40 14 38C-20 36-20 4-34-6Z|c`,`M-48-28C-46-44-20-42-20-26C-22-14-40-16-48-28Z|c`,`M-32-40L-30-56L-22-38ZM-24-36L-10-48L-18-30Z|a`,`M-14 6L-24 18L-16 16M10 34L8 46L18 40|t`,`*${O(38,-10,6)}|b`,`M-8 8C0 24 16 30 30 22|t`],'o tempo passa mais devagar ao redor dele'],
+['zm2','Pangênio','normal','#e8d8b8',['#48a84c','#3d9be9'],'flutua',[-8,-2,5,16,0],[`<*${O(0,0,44)}|g`,O(0,4,26)+'|c',`M-24-6C-10-14-12 2 0-4C6-8 2-18 12-18C22-10 26 0 26 4C16 0 10 10 16 18C10 30-2 24-6 16C-16 20-20 8-24-6Z|b`,`M-4 12Q0 15 4 12|t`,`^M0-22C-4-40-20-42-22-34C-14-34-8-28 0-22C8-38 24-38 24-30C16-32 10-28 0-22Z|a`,`~M-28 8C-48 0-52 22-38 24C-40 16-34 16-28 18ZM28 8C48 0 52 22 38 24C40 16 34 16 28 18Z|c`],'dizem que foi o primeiro Ponlon do mundo'],
+['zm3','Umbraluz','luz','#fff3b0',['#3a2a5a','#ffffff'],'flutua',[-9,-10,5,18,1],[`<*M0-52L8-20L40-36L24-6L54 0L24 8L40 38L8 22L0 52L-8 22L-40 38L-24 8L-54 0L-24-6L-40-36L-8-20Z|a`,O(0,0,24)+'|c',`M0-24C-20-22-28 0-20 14C-14 24-4 24 0 24C-12 8 12-8 0-24Z|a`,`M-6 10Q0 14 6 10|t`,`*${O(0,-36,5)}|b`],'metade dia, metade noite']];
+/* ===== GERAÇÃO 2 — Arquipélago Aurora: criaturas, mundo, ginásios ===== */
+GERACOES[1]={...foto(),nome:'Terras de Brisa',resumo:'A aventura original: Chudar, Asunfler, Plomodov e Piero.'};
+
+/* ---------- criaturas ---------- */
+const DEF2={},S2={},EVO2={};
+const prop=(id,nome,tipo,d,r)=>{S2[id]=[nome,tipo];DEF2[id]=d;RARIDADE[id]=r};
+INI2.forEach((f,k)=>f.n.forEach((n,e)=>{const id=`zi${k}_${e}`;prop(id,n,f.t,{parts:[ESP(f.p[e].join(';'))],o:f.o[e],cor:f.cor,k:f.k,m:f.m,st:e+1,ini:k},'r');if(e<2)EVO2[id]={para:`zi${k}_${e+1}`,como:'nivel',v:[14,30][e]}}));
+const COMO2={6:['joia'],19:['joia'],22:['joia'],7:['amizade',6],16:['amizade',6]};
+F2.forEach((f,k)=>{const nomes=f.n.split(','),tipos=f.t.split(',');nomes.forEach((n,e)=>{const id=`zf${k}_${e}`;
+ const camadas=[f.p,e>0&&f.p2,e>1&&f.p3].filter(Boolean).map(l=>ESP(l.join(';')));
+ const raro=e===0?(k===19||k===20?'r':'c'):e<nomes.length-1?(k===20?'r':'c'):(k===19||k===20?'l':'r');
+ prop(id,n,tipos[e],{parts:camadas,o:f.o,cor:f.cor,k:f.k,m:f.m,st:e+1,fam:k},raro);
+ if(e<nomes.length-1){const c=COMO2[k]||['nivel',nomes.length===2?22:[16,32][e]];EVO2[id]={para:`zf${k}_${e+1}`,como:c[0],v:c[1]}}})});
+UNICOS.forEach(([id,n,tp,cor,k,m,o,p,h])=>prop(id,n,tp,{parts:[ESP(p.join(';'))],o,cor,k,m,st:3,unico:h},id[1]==='m'?'m':'l'));
+
+function bicho2(c,id,px,py,r,f,branco){
+ const d=DEF2[id],base=branco?'#ffffff':d.cor||T[S[id][1]][1];
+ const cor={c:base,d:misturaCor(base,-.3),l:misturaCor(base,.6),a:d.k[0],b:d.k[1],w:'#ffffff',n:'#1b1a2e'};
+ const s=r/40*(.9+d.st*.09),m=d.m,onda=Math.sin(t/16+px*.03);
+ c.save();c.translate(px,py);c.scale(f*s,s);
+ c.fillStyle='rgba(0,0,0,.2)';c.fill(pt(E2(0,48,32,5)));
+ if(m==='pula')c.translate(0,-Math.abs(Math.sin(t/11))*7);
+ if(m==='voa')c.translate(0,Math.sin(t/12)*5-3);
+ if(m==='flutua')c.translate(0,onda*5-3);
+ if(m==='nada'){c.translate(Math.sin(t/20)*3,onda*2);c.rotate(Math.sin(t/14)*.06)}
+ if(m==='anda')c.translate(Math.sin(t/22)*2.5,-Math.abs(Math.sin(t/11))*1.5);
+ if(m==='balanca')c.rotate(Math.sin(t/18)*.07);
+ if(m==='respira'){c.translate(0,46);c.scale(1,1+onda*.025);c.translate(0,-46)}
+ c.lineJoin='round';c.lineCap='round';c.lineWidth=2.8;c.strokeStyle='#1b1a2e';
+ const desenha=parte=>{
+  let[forma,k]=parte.split('|'),anim='';while('<~^*'.includes(forma[0])){anim+=forma[0];forma=forma.slice(1)}
+  const p=pt(forma);c.save();
+  if(anim.includes('~'))c.scale(1+Math.sin(t/7)*.09,1+Math.sin(t/7)*.03);
+  if(anim.includes('^'))c.rotate(Math.sin(t/13)*.07);
+  if(anim.includes('*'))c.scale(1+Math.sin(t/4+forma.length)*.025,1+Math.sin(t/5)*.04);
+  if(k==='t')c.stroke(p);
+  else if(k==='g'){c.globalAlpha=.4;c.fillStyle=cor.a;c.fill(p);c.globalAlpha=.8;c.strokeStyle=cor.a;c.lineWidth=2;c.stroke(p)}
+  else{ // sombra chapada: pinta escuro e sobrepõe a cor deslocada, presa dentro da forma
+   c.fillStyle=cor[k];c.fill(p);
+   if(k!=='w'&&k!=='n'){c.save();c.clip(p);c.fillStyle='rgba(20,10,50,.22)';c.fill(p);c.translate(-4,-5);c.fillStyle=cor[k];c.fill(p);c.restore()}
+   c.stroke(p)}
+  c.restore();
+ };
+ const todas=d.parts.slice().reverse().flatMap(l=>l.filter(q=>q[0]==='<')),frente=d.parts.flatMap(l=>l.filter(q=>q[0]!=='<'));
+ todas.forEach(desenha);frente.forEach(desenha);
+ /* olhos */
+ const[ox,oy,or,sep,est]=d.o,pisca=(t+id.length*53+id.charCodeAt(2)*11)%190<7;
+ for(const ex of sep?[ox,ox+sep]:[ox]){
+  c.lineWidth=2.2;
+  if(pisca||est===3){c.beginPath();c.arc(ex,oy-(est===3?0:1),or*.9,pisca?0:3.5,pisca?3.14:5.9);c.stroke();continue}
+  c.fillStyle='#fff';c.beginPath();
+  if(est===1){const lado=ex===ox?1:-1;c.moveTo(ex-or*1.2,oy-or*(lado>0?.9:.1));c.lineTo(ex+or*1.2,oy-or*(lado>0?.1:.9));c.quadraticCurveTo(ex,oy+or*1.8,ex-or*1.2,oy-or*(lado>0?.9:.1))}
+  else c.ellipse(ex,oy,or,or*(est===2?1:1.2),0,0,7);
+  c.fill();c.stroke();
+  c.fillStyle=est===2?misturaCor(cor.a,-.35):'#1b1a2e';c.beginPath();c.ellipse(ex,oy+or*.15,or*(est===1?.28:.55),or*(est===2?.55:.72),0,0,7);c.fill();
+  c.fillStyle='#fff';c.beginPath();c.arc(ex-or*.2,oy-or*.25,or*.26,0,7);c.fill();
+ }
+ c.restore();
+}
+const bichoG1=bicho;
+bicho=function(c,id,px,py,r,f=1,branco){
+ if(DEF2[id])return bicho2(c,id,px,py,r,f,branco);
+ if(GER!==1&&!S[id])return bicho2(c,'zf22_0',px,py,r,f,branco);
+ bichoG1(c,id,px,py,r,f,branco);
+};
+
+/* evolução, força, atributos, golpes e ficha */
+const eZ=id=>id[0]==='z';
+const evoluiG=evolui;
+evolui=function(m,joia){
+ if(!eZ(m.id))return evoluiG(m,joia);
+ const e=EVO2[m.id];if(!e)return'';
+ const pode=e.como==='nivel'?m.nv>=e.v:e.como==='joia'?joia:(m.am||0)>=e.v;
+ if(!pode)return'';const antes=S[m.id][0];m.id=e.para;m.hp=maxhp(m);J.vistos[m.id]=1;return` ${antes} evoluiu para ${S[m.id][0]}!`;
+};
+const forteG=forte;forte=id=>eZ(id)?DEF2[id].st>1:forteG(id);
+const joiaG=podeJoia;const podeJoia2=id=>eZ(id)?EVO2[id]?.como==='joia':joiaG(id);
+const atrG=atr;atr=id=>eZ(id)&&DEF2[id].ini!==undefined?INI2[DEF2[id].ini].atr:atrG(id);
+// nome do golpe básico e do especial de cada família
+const GOLPES2=['Rastro Prismático,Explosão de Geodo','Estridulada,Sinfonia do Capim','Jato de Tinta,Obra Caótica','Esporo Leve,Reino Micélio','Alfinetada,Mil Agulhas','Tijolada,Desabamento','Pingo de Cera,Vigília Eterna','Passo de Balé,Valsa Encantada','Trombada,Sonho Coletivo','Ferrão Raso,Arraia Voltaica','Fio Pegajoso,Teia Real','Jab Saltado,Cruzado Campeão','Cuspe de Brasa,Fornalha Viva','Dentada Verde,Banquete Silvestre','Furada,Broca Infernal','Barrigada,Decreto Glacial','Linguada Oculta,Cem Disfarces','Sopro Balão,Carga do Zepelim','Pirueta Cruel,Último Ato','Ponta Brilhante,Chuva de Constelações','Casulo Giratório,Voo Draconáutico','Choque Curto,Reator Máximo','Cabeçada Macia,Tempestade de Lã','Isca Luminosa,Boca do Abismo'];
+const golpeG=golpeDe;
+golpeDe=function(id){
+ if(!eZ(id))return golpeG(id);const d=DEF2[id],tp=S[id][1];
+ if(d.ini!==undefined){const[n,ef]=INI2[d.ini].golpe;return{nome:n+' ✦'.repeat(d.st-1),ef,tp}}
+ return{nome:d.fam!==undefined?GOLPES2[d.fam].split(',')[1]:`${EFT[tp][1]} de ${S[id][0]}`,ef:EFT[tp][0],tp};
+};
+const fichaG=ficha;
+ficha=function(id){
+ if(!eZ(id))return fichaG(id);const d=DEF2[id],e=EVO2[id],g=golpeDe(id);
+ const basico=d.ini!==undefined?INI2[d.ini].basico:d.fam!==undefined?GOLPES2[d.fam].split(',')[0]:'Investida Antiga';
+ const jeito=d.ini!==undefined?INI2[d.ini].jeito:d.unico?'reservado e majestoso':temperos[num(id)%10].toLowerCase();
+ const onde=d.ini!==undefined?`${S[id][0]} ${INI2[d.ini].hist}.`:d.unico?`Conta a lenda: ${S[id][0]} ${d.unico}.`:`${S[id][0]} vive ${F2[d.fam].w} e ${habitos[num(id)%10]}.`;
+ const evo=e?` Evolui ${e.como==='nivel'?`no nível ${e.v}`:e.como==='joia'?`com uma joia de ${T[S[id][1]][0]}`:`após ${e.v} vitórias juntos (amizade)`}.`:'';
+ return{jeito,historia:onde+evo,hab:`${basico} · ${g.nome} (${TXT[g.ef]})`,...atr(id)};
+};
+
+/* ---------- mundo ---------- */
+function montaGen2(){
+ mapa.forEach((l,j)=>l.forEach((_,i)=>l[i]=i===0||j===0||i===W-1||j===H-1?'T':'.'));
+ [casas,baus,trein,npcs,REG,CIDADES,SEGREDOS].forEach(a=>a.splice(0));for(const k of Object.keys(GIN))delete GIN[k];SANT.clear();
+ const fam=(nv,...ks)=>ks.flatMap(k=>Object.keys(S2).filter(id=>DEF2[id].fam===k&&(DEF2[id].st===1||(DEF2[id].st===2&&nv>=16)||(DEF2[id].st===3&&nv>=30))));
+ const reg=(n,cx,cy,nv,ks,raros,chao,mato,arv)=>REG.push({n,r:[cx*26,cy*20,26,20],nv,sp:fam(nv,...ks),raros,chao,mato,arv,fam:[]});
+ reg('Colinas do Moinho',0,0,12,[4,1,13],['zm2'],['#d8e58a','#cfdd7f'],'#8fa62e',['#7c8f2a','#c9dc5a']);
+ reg('Vale dos Sonhos',1,0,28,[8,2,7],['zm0','zl5'],['#d9c2f2','#d0b6ee'],'#9a6ad0',['#7a48b0','#e3b8ff']);
+ reg('Serra dos Cristais',2,0,30,[5,0,14],['zl0'],['#c6d2dc','#bbc8d3'],'#6fa3b8',['#4a7f96','#a6ecff']);
+ reg('Céu dos Dragões',3,0,36,[20,19,17],['zm1'],['#b9d8ff','#add0fc'],'#5b7fd8',['#3b55a8','#ffd76a']);
+ reg('Litoral da Alvorada',0,1,4,[4,1,22],['zm3'],['#8fd46c','#86cc64'],'#2f8f46',['#1f6b3a','#4fbf6a']);
+ reg('Bosque dos Casulos',1,1,9,[1,10,3],['zl3'],['#6fbf7a','#66b571'],'#2a6b40',['#2c5b3a','#c8f560']);
+ reg('Planície de Cinzas',2,1,14,[12,5,21],['zl1'],['#b89a8a','#ae9081'],'#c2552d',['#4a3030','#ff8a4d']);
+ reg('Dunas Elétricas',3,1,26,[14,0,9],['zl4'],['#f2d68a','#ead07f'],'#c9a11f',['#b07a1a','#fff04d']);
+ reg('Brejo Nanquim',0,2,16,[3,16,13],[],['#7a9a7e','#718f75'],'#41603a',['#2f4a38','#8a6ad0']);
+ reg('Campos do Tambor',1,2,23,[11,4,16],['zl6'],['#e8b48a','#dfaa80'],'#a8552f',['#8a3a28','#ffc27a']);
+ reg('Baía Safira',2,2,19,[2,23,9,15],['zl2'],['#a8e6dc','#9dddd3'],'#2f9fb0',['#e0607a','#ffa0b0']);
+ reg('Terras do Crepúsculo',3,2,32,[6,18,23,7],['zl7'],['#8a7fb8','#8175ae'],'#4a3a8a',['#2f2456','#b090ff']);
+ /* divisas naturais e lagos */
+ pinta(1,20,W-2,1,'T');pinta(1,40,W-2,1,'T');for(const i of[26,52,78])pinta(i,1,1,H-2,'T');
+ for(const r of[[18,3,6,4],[60,8,4,3],[2,26,6,5],[31,24,5,4],[96,24,6,4],[3,45,6,5],[56,44,6,5],[70,55,7,4],[96,46,4,5],[30,8,4,3]])pinta(...r,'W');
+ /* estradas */
+ for(const i of[11,40,66,90])pinta(i,1,2,H-2,'P');for(const j of[4,15,33,53])pinta(1,j,W-2,2,'P');
+ /* cidades */
+ const cid=[['Porto Alvorada',11,33],['Vila Casulo',40,33,'g2a'],['Cinzaforte',66,33,'g2b'],['Cais Safira',66,53,'g2c'],['Forte Tambor',40,53,'g2d'],['Mentália',40,15,'g2e'],['Ninho Celeste',90,15,'g2f'],['Moinho Velho',11,15],['Mirante',11,4]];
+ const falas={'Porto Alvorada':'Professora Íris: seis ginásios esperam você. Comece por Vila Casulo, a leste.','Vila Casulo':'Tecelão: insetos temem Fogo e Voador.','Cinzaforte':'Carvoeira: traga Água se quiser vencer o fogo daqui.','Cais Safira':'Marinheiro: a Água detesta Planta e Raio.','Forte Tambor':'Monge: quem voa não leva soco. Voador, Veloz, Fada e Psíquico vencem.','Mentália':'Sonhadora: Fantasma, Sombrio e Inseto confundem a mente.','Ninho Celeste':'Anciã: só Gelo, Fada ou outro Dragão assustam um dragão.','Moinho Velho':'Moleiro: brilhos dourados no mato marcam um santuário.','Mirante':'Vigia: criaturas míticas só aparecem para quem tem 3 insígnias.'};
+ for(const[n,x_,y,gym]of cid){
+  pinta(x_-8,Math.max(1,y-4),20,Math.min(y+5,H-2)-Math.max(1,y-4),'.');
+  pinta(x_,1,2,H-2,'P');pinta(1,y,W-2,2,'P');
+  constroi(x_-6,y-3,'cura','');constroi(x_+3,y-3,'loja','');constroi(x_+8,y-3,'casa',falas[n]);
+  if(gym){pinta(x_+1,y+2,11,3,'.');constroi(x_+3,y+2,gym,'',7,3);pinta(x_,y+5,11,1,'P')}
+  CIDADES.push({n,x:x_,y});
+ }
+ /* mato alto */
+ for(const g of REG){const[a,b,w,h]=g.r;for(let n=0;n<14;n++){const i=a+2+(n*11+b)%(w-6),j=b+2+(n*7+3)%(h-4);for(let dj=0;dj<2;dj++)for(let di=0;di<4;di++)if(mapa[j+dj]?.[i+di]==='.')mapa[j+dj][i+di]='g'}
+  if(g.raros.length){for(let dj=0;dj<2;dj++)for(let di=0;di<3;di++){const i=a+17+di,j=b+8+dj;if('.gTW'.includes(mapa[j][i])){mapa[j][i]='g';SANT.add(i+','+j)}}
+   for(let i=a+17;i<a+20;i++)for(const j of[b+7,b+10])if('TW'.includes(mapa[j][i]))mapa[j][i]='.'}
+  /* bosquetes */
+  for(let n=0;n<9;n++){const i=a+3+(n*13+7)%(w-6),j=b+2+(n*5+1)%(h-4);if(mapa[j][i]==='.'&&[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]].every(([u,v])=>'.g'.includes(mapa[j+v][i+u])))mapa[j][i]='T'}}
+ /* baús e áreas secretas */
+ [[22,10],[36,9],[62,3],[100,10],[22,29],[48,26],[74,26],[100,37],[22,50],[48,47],[74,46],[100,56]].forEach(([i,j],n)=>{for(let v=-1;v<2;v++)for(let u=-1;u<2;u++)if('TW'.includes(mapa[j+v]?.[i+u])&&i+u>0&&i+u<W-1&&j+v>0&&j+v<H-1)mapa[j+v][i+u]='.';mapa[j][i]='.';baus.push({i,j,id:'z'+n})});
+ [[60,25],[19,47],[97,3]].forEach(([i,j],n)=>{SEGREDOS.push([i,j]);pinta(i-2,j-2,5,5,'T');pinta(i-1,j-1,3,3,'.');mapa[j+2][i]='F';if('TW'.includes(mapa[j+3][i]))mapa[j+3][i]='.';baus.push({i,j,id:'y'+n,segredo:true})});
+ /* ginásios: dificuldade crescente */
+ const gin=(k,tipo,lider,cidade,time,pre,item,ordem,premio,cor,clara,escura,obst)=>{GIN[k]={tipo,nome:T[tipo][0],lider,cidade,time,pre,item,ordem,premio,cor,obst,n:Object.keys(GIN).length+1};TC[k]=[cor,'GINÁSIO '+T[tipo][0].toUpperCase(),clara,escura,`Ginásio ${T[tipo][0]} · ${lider}`]};
+ gin('g2a','inseto','Melina das Teias','Vila Casulo',[['zf1_0',8],['zf10_0',9],['zf1_1',11]],['za1','za2'],'casulo',[1,0,2],'zf22_0','#7f9a1f','#e9f2b8','#5c7018','teias');
+ gin('g2b','fogo','Ferreiro Tição','Cinzaforte',[['zf12_0',14],['zi0_1',15],['zf12_1',17]],['zb1','zb2'],'braseiro',[2,1,0],'zf6_0','#c8442a','#e0a282','#7a2a1c','lava');
+ gin('g2c','agua','Capitã Marola','Cais Safira',[['zf2_0',19],['zi1_1',20],['zf23_0',22]],['zc1','zc2'],'sino',[0,2,1],'zf9_0','#2489b8','#bfeaf5','#17607f','correnteza');
+ gin('g2d','lutador','Mestre Tambor','Forte Tambor',[['zf11_0',24],['zf4_1',25],['zf11_2',28]],['zd1','zd2'],'tambor',[1,2,0],'zf18_0','#a8452f','#f0d0a8','#6e2a1c','sacos');
+ gin('g2e','psiquico','Oráculo Sibila','Mentália',[['zf8_1',30],['zf2_1',31],['zf16_1',33]],['ze1','ze2'],'cristal',[2,0,1],'zf19_0','#c24a9a','#f3d0ee','#7c2a68','portais');
+ gin('g2f','dragao','Domadora Astra','Ninho Celeste',[['zf20_1',36],['zf20_2',38],['zf20_2',41]],['zf1','zf2'],'ovo',[0,1,2],'zf7_0','#4a46b8','#cfd0f4','#2c2a78','meteoros');
+ /* treinadores: 2 por ginásio (dão a pista) + rotas */
+ const POS=['esquerda','meio','direita'];
+ const nomes=['Aluno Zumbido','Tecelã Nina','Foguista Duda','Carvoeiro Léo','Surfista Bia','Mergulhador Ravi','Lutadora Cris','Baterista Juca','Aprendiz Onira','Vidente Tom','Escudeiro Ícaro','Cavaleira Lua'];
+ Object.values(GIN).forEach((g,n)=>{const c=CIDADES.find(v=>v.n===g.cidade),nv=g.time[0][1]-2;
+  tr(g.pre[0],nomes[n*2],c.x+2,c.y+3,g.cor,`Só passa quem vence a turma de ${g.lider}! Dica: o primeiro ${g.item} é o da ${POS[g.ordem[0]]}.`,[[g.time[0][0],nv],[g.time[1][0],nv]],120+n*80);
+  tr(g.pre[1],nomes[n*2+1],c.x+11,c.y+3,g.cor,`A ordem completa: ${g.ordem.map(o=>POS[o]).join(', ')}.`,[[g.time[1][0],nv+1],[g.time[2][0].replace('_2','_1'),nv+1]],150+n*90)});
+ [['z1','Pipeiro Nico',24,34,'#7d8fe8',[['zf22_0',6]],80],['z2','Coletora Mel',54,34,'#69b842',[['zf3_0',11],['zf10_0',12]],150],['z3','Andarilho Brás',67,44,'#c9a06a',[['zf5_0',17],['zf21_0',17]],220],['z4','Pescador Otto',54,54,'#35b8d8',[['zf23_0',21],['zf9_0',22]],260],['z5','Ermitã Sálvia',13,26,'#4a9a4a',[['zf13_1',16],['zf16_0',16]],200],['z6','Caçador de Lendas Raul',76,16,'#454052',[['zf18_1',34],['zf14_1',34],['zf0_2',35]],700]].forEach(([id,nome,i,j,cor,time,m])=>tr(id,nome,i,j,cor,'Os melhores treinadores não fogem de um desafio. Bora?',time,m));
+ /* moradores com missões */
+ const insig=()=>Object.values(J.ins||{}).length;
+ npcs.push({id:'n1',nome:'Menina Pipa',i:6,j:35,cor:'#f0609a',pede:'Quero conhecer os bichos daqui! Capture 3 Ponlons.',val:()=>J.capt,meta:3,moedas:200},
+  {id:'n2',nome:'Cartógrafo Ivo',i:6,j:17,cor:'#48a84c',pede:'Ajude no meu mapa: abra 5 baús.',val:()=>J.baus.length,meta:5,moedas:300},
+  {id:'n3',nome:'Treinador Velho Gaspar',i:35,j:35,cor:'#98a6b5',pede:'Vença 8 batalhas selvagens.',val:()=>J.vit,meta:8,moedas:350},
+  {id:'n4',nome:'Guardiã Flora',i:61,j:35,cor:'#69b842',pede:'Conquiste 3 insígnias e volte aqui.',val:insig,meta:3,moedas:700,desde:0,joia:'planta'},
+  {id:'n5',nome:'Sábio Aurel',i:35,j:17,cor:'#fff0a0',pede:'Conquiste as 6 insígnias. O arquipélago saberá seu nome.',val:insig,meta:6,moedas:2000,desde:0,joia:'dragao'});
+ for(const n of npcs)for(const[u,v]of[[0,0],[1,0],[-1,0],[0,1]])if('TWH'.includes(mapa[n.j+v][n.i+u]))mapa[n.j+v][n.i+u]='.';
+ return{...foto(),S:S2,nome:'Arquipélago Aurora',resumo:'Novos Ponlons, quatro novos iniciais e seis ginásios.'};
+}
+GERACOES[2]=montaGen2();aplica(GERACOES[1]);
+
+/* ---------- regras próprias da geração 2 ---------- */
+const sorteiaG=sorteiaRar;
+sorteiaRar=function(pool,sant){if(GER===2&&Object.keys(J.ins||{}).length<3)pool=pool.filter(id=>RARIDADE[id]!=='m');return sorteiaG(pool,sant)};
+const inicioG=inicio;
+inicio=function(comeco){
+ if(GER===1){inicioG(comeco);if(!NET){const v=document.createElement('button');v.textContent='← Escolher geração';v.onclick=telaGeracao;$('janela').prepend(v)}return}
+ abre(`${NET?'':'<button id="vg">← Escolher geração</button> <button id="ols">SERVIDORES (online)</button>'}<h2>Geração 2: escolha seu parceiro</h2><div class="g">${INI2.map((f,k)=>`<button class="card" data-i="zi${k}_0">${card(`zi${k}_0`,`<small>${f.jeito}</small>`)}</button>`).join('')}</div>`);
+ if($('vg'))$('vg').onclick=telaGeracao;if($('ols'))$('ols').onclick=()=>tenta(servidores);
+ $('janela').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{dentro=null;dialogo=null;wp=comeco?{x:comeco[0],y:comeco[1]}:{x:345,y:1005};
+  J={gen:2,time:[novo(b.dataset.i,5),novo('zf4_0',4)],at:0,quad:12,ping:{},baus:[],moedas:100,quads:{prata:0,ouro:0},pocoes:3,vistos:{},vencidos:{},turnos:true,usados:{},missoes:{},vit:0,capt:0,ins:{},puz:{},visit:{'Porto Alvorada':1}};
+  conserta(J);salva();fecha();msg('Bem-vindo ao Arquipélago Aurora! O primeiro ginásio fica a leste, em Vila Casulo.')});
+};
+const rotuloG=rotulo;
+rotulo=function(){
+ if(GER===1)return rotuloG();
+ const i=Math.floor(wp.x/C),j=Math.floor(wp.y/C),cid=CIDADES.find(v=>Math.abs(v.x-i)<10&&Math.abs(v.y-j)<5);
+ J.visit??={'Porto Alvorada':1};if(cid&&!J.visit[cid.n]){J.visit[cid.n]=1;salva()}
+ return`${cid?cid.n:regiaoEm(i,j)?.n||''}   Moedas: ${J.moedas}   Insígnias: ${Object.keys(J.ins||{}).length}/6`;
+};
+const liderG=lider;
+lider=function(k){
+ if(GER===1)return liderG(k);
+ const lista=Object.keys(GIN),n=lista.indexOf(k),antes=lista[n-1];J.ins??={};
+ if(antes&&!J.ins[antes])return fala(GIN[k].lider,[`Você ainda não está pronto. Conquiste antes a Insígnia ${GIN[antes].nome}, em ${GIN[antes].cidade}.`]);
+ liderG(k);
+};
+const premiaG=premiaGinasio;
+premiaGinasio=function(k){
+ if(GER===1)return premiaG(k);
+ const g=GIN[k];J.ins??={};
+ if(J.ins[k]){J.moedas+=100+g.n*50;return` Revanche: +${100+g.n*50} moedas.`}
+ const m=500+g.n*300;J.ins[k]=1;J.moedas+=m;J.quads.ouro+=g.n;J.pocoes+=2;J.ping[g.tipo]=(J.ping[g.tipo]||0)+1;J.time.push(novo(g.premio,g.time[0][1]));J.vistos[g.premio]=1;
+ return` Insígnia ${g.nome}! +${m} moedas, ${g.n} quadrados Ouro, 2 poções, uma joia e um ${S[g.premio][0]}.`+(Object.keys(J.ins).length===6?' Você é o CAMPEÃO do Arquipélago Aurora!':'');
+};
+const insigniasG=insignias;
+insignias=function(){
+ if(GER===1)return insigniasG();
+ J.ins??={};const icone={g2a:'🕸',g2b:'🔥',g2c:'🌊',g2d:'🥁',g2e:'🔮',g2f:'🐉'};
+ abre(`<button id="v">Voltar</button><h2>Insígnias</h2>${Object.entries(GIN).map(([k,g])=>`<p>${J.ins[k]?icone[k]:'⚪'} <b>${g.nome}</b> · ${g.cidade} · ${g.lider} (nível ${g.time.at(-1)[1]})</p>`).join('')}`);$('v').onclick=menu;
+};
+/* prêmio das áreas secretas */
+const premioG=premio;
+premio=function(id,px,py){
+ premioG(id,px,py);if(id[0]!=='y')return;
+ const q=['zf19_0','zf20_0','zf6_1'][+id[1]];J.quads.ouro+=2;J.time.push(novo(q,15+id[1]*8));J.vistos[q]=1;salva();msg(`Área secreta! 2 quadrados Ouro e um ${S[q][0]} entrou no time.`);
+};
+/* cada arena da geração 2: cenário e obstáculo próprio */
+let quedas=0;
+const salaG=salaExtra;
+salaExtra=function(c){
+ const g=GIN[c.t];if(GER===1||!g)return salaG(c);
+ const volta=m=>{wp={x:180,y:362};msg(m)},circ=(a,b,r,k)=>{x.fillStyle=k;x.beginPath();x.arc(a,b,r,0,7);x.fill()};
+ x.save();
+ if(g.obst==='teias'){for(const[a,b]of[[130,320],[230,320],[130,232],[230,232]]){x.strokeStyle='rgba(255,255,255,.9)';x.lineWidth=1.5;for(let n=0;n<8;n++){x.beginPath();x.moveTo(a,b);x.lineTo(a+Math.cos(n*.785)*30,b+Math.sin(n*.785)*30);x.stroke()}for(const r of[10,20,28]){x.beginPath();x.arc(a,b,r,0,7);x.stroke()}
+   if(Math.hypot(wp.x-a,wp.y-b)<28){wp.x-=hx*2.1;wp.y-=dy_*2.1}}}
+ if(g.obst==='lava'){for(const[a,b]of[[130,278],[230,278],[118,222],[244,335],[108,338]]){circ(a,b,21,'#7a2a1c');circ(a,b,17,'#ff7a1a');circ(a+Math.sin(t/11+a)*6,b+Math.cos(t/13+b)*5,6,'#ffd23f');if(Math.hypot(wp.x-a,wp.y-b)<19)volta('A lava queimou! Você voltou para a entrada.')}}
+ if(g.obst==='correnteza'){for(const[b,d]of[[322,1],[233,-1]]){x.fillStyle='#3d9be9';x.fillRect(30,b-20,300,40);x.strokeStyle='#cdeefa';x.lineWidth=2;for(let n=0;n<7;n++){const a=30+((n*47+t*d*1.6)%280+280)%280;x.beginPath();x.moveTo(a,b-6);x.lineTo(a+10*d,b);x.lineTo(a,b+6);x.stroke()}if(Math.abs(wp.y-b)<20)wp.x=lim(wp.x+d*1.7,45,315)}}
+ if(g.obst==='sacos'){for(const[b,v]of[[322,37],[232,26]]){const a=180+Math.sin(t/v)*120;x.strokeStyle='#4a2a1a';x.lineWidth=3;x.beginPath();x.moveTo(a,b-42);x.lineTo(a,b-14);x.stroke();circ(a,b,17,'#8a3a28');circ(a-5,b-6,5,'#c9684a');if(Math.hypot(wp.x-a,wp.y-b)<24){wp.y=Math.min(368,wp.y+42);msg('O saco de pancadas te empurrou!')}}}
+ if(g.obst==='portais'){const p=[[[62,348],[298,214]],[[298,348],[62,214]]];for(const[n,[de,para]]of p.entries()){for(const[a,b]of[de,para]){x.strokeStyle=n?'#ffd23f':'#7ff0ff';x.lineWidth=4;x.beginPath();x.ellipse(a,b,17,9,0,0,7);x.stroke()}if(Math.hypot(wp.x-de[0],wp.y-de[1])<15){wp={x:para[0],y:para[1]+22};msg('O portal te levou!')}}
+   x.fillStyle='rgba(194,74,154,.28)';x.fillRect(95,295,170,45);x.fillStyle='#7c2a68';x.font='bold 11px system-ui';x.fillText('zona invertida',140,306);if(wp.x>95&&wp.x<265&&wp.y>295&&wp.y<340){wp.x-=hx*6;wp.y-=dy_*6}}
+ if(g.obst==='meteoros'){for(const[n,a]of[100,148,212,260].entries()){const f=(t+n*47)%190,b=n%2?235:322;circ(a,b,5+Math.min(f,130)/9,'rgba(40,20,90,.3)');if(f>130){const y=b-(170-f)*3;if(f<170)circ(a,y,13,'#8a6ad0');else{circ(a,b,20,'rgba(255,215,106,.8)');if(Math.hypot(wp.x-a,wp.y-b)<24)volta('Meteoro! Você voltou para a entrada.')}}}}
+ x.restore();
+ salaG(c);
+};
+const fundoG=fundo;
+fundo=function(cam){
+ const g=GER===2&&B&&GIN[B.lider];if(!g)return fundoG(cam);
+ const[cor,,clara,escura]=TC[B.lider],gr=x.createLinearGradient(0,0,0,CHAO);gr.addColorStop(0,escura);gr.addColorStop(1,clara);x.fillStyle=gr;x.fillRect(-9,-9,378,418);
+ x.strokeStyle=cor;x.fillStyle=cor;x.lineWidth=5;
+ for(let n=0;n<5;n++){const a=n*90+10;x.globalAlpha=.55;x.beginPath();
+  if(g.obst==='teias'){for(let k=0;k<6;k++){x.moveTo(a,90+n%2*40);x.lineTo(a+Math.cos(k*1.05)*55,90+n%2*40+Math.sin(k*1.05)*55)}x.stroke()}
+  else if(g.obst==='lava'){x.moveTo(a-40,CHAO);x.quadraticCurveTo(a,120+Math.sin(t/9+n)*20,a+40,CHAO);x.fill()}
+  else if(g.obst==='correnteza'){for(let k=-20;k<380;k+=8)x.lineTo(k,110+n*40+Math.sin(k/30+t/15+n)*9);x.stroke()}
+  else if(g.obst==='sacos'){x.arc(a,150,34,0,7);x.stroke();x.beginPath();x.moveTo(a,0);x.lineTo(a,116);x.stroke()}
+  else if(g.obst==='portais'){x.ellipse(a,130+Math.sin(t/20+n)*15,26,46,t/60+n,0,7);x.stroke()}
+  else{x.moveTo(a,CHAO);x.lineTo(a+22,90+n%2*60);x.lineTo(a+44,CHAO);x.fill()}
+ }
+ x.globalAlpha=1;x.fillStyle=escura;x.fillRect(-9,CHAO,378,110);x.fillStyle=cor;x.fillRect(-9,CHAO,378,10);
+};
+/* nomes dos pontos de início ao criar servidor */
+const criarG=criar;
+criar=function(){
+ criarG();const nomes=()=>{const l=+$('ge').value===2?['Porto Alvorada','Moinho Velho','Mentália','Mirante']:['Vila Brisa','Vila Pedra','Vila Brasa','Vila Lua'];[...$('r').options].forEach((o,i)=>o.textContent=l[i])};
+ $('ge').onchange=nomes;nomes();
+};
+/* ===== Lago Estrelado, natação, grutas, ambientes e o segredo do Jingle Bell ===== */
+RAR.x=['Extra Mítico','✹','#ff5a4a'];
+const isJ=id=>id==='jingle'||id==='zjingle';
+const idJ=()=>GER===1?'jingle':'z'+'jingle';
+const CORJ='Jingle Bell';
+
+/* ---------- o sul do mapa (igual nas duas gerações, em cada pacote) ---------- */
+function montaSul(){
+ for(let j=59;j<H-1;j++)for(let i=1;i<W-1;i++)mapa[j][i]='.';
+ pinta(1,59,102,1,'T');pinta(11,57,2,6,'P');
+ pinta(16,63,87,17,'W');
+ for(const r of[[30,68,4,3],[58,73,5,3],[89,67,4,3]])pinta(...r,'.');
+ pinta(15,80,1,3,'T');pinta(1,83,102,1,'T');pinta(11,80,2,7,'P');
+ for(const i of[21,41,61,81])pinta(i,84,1,H-85,'T');
+ pinta(11,90,88,2,'P');
+ for(const[i,j]of[[3,65],[8,70],[3,75],[8,79],[22,81],[40,80],[60,81],[76,80]])for(let b=0;b<2;b++)for(let a=0;a<4;a++)if(mapa[j+b][i+a]==='.')mapa[j+b][i+a]='g';
+ REG.push({n:'Lago Estrelado',r:[0,59,104,24],nv:18,fam:[],sp:[],raros:[],chao:['#bfe3c4','#b3dab9'],mato:'#3f9a78',arv:['#1f5a4a','#d8fff0']});
+ [['Gruta da Pedreira',0,21,14,'#6f665c','#665e55'],['Gruta de Terra',21,20,18,'#7a5a40','#71533b'],['Mina de Metal',41,20,22,'#5d6875','#55606c'],['Galeria dos Ecos',61,20,16,'#6c6676','#645e6e'],['Gruta Sombria',81,23,26,'#3b3152','#352b4a']].forEach(([n,a,w,nv,c1,c2],k)=>{
+  REG.push({n,r:[a,83,w,17],nv,fam:[],sp:[],raros:[],camara:k,chao:[c1,c2],mato:'#c9c0b0',arv:['#241e2c','#4a4258']});
+  const x0=Math.max(2,a+2);for(const[u,v]of[[0,2],[8,2],[13,4],[2,10],[9,11],[13,9]])for(let b=0;b<2;b++)for(let d=0;d<4;d++)if(mapa[83+v+b][x0+u+d]==='.')mapa[83+v+b][x0+u+d]='g';
+  for(let b=0;b<2;b++)for(let d=0;d<3;d++){const i=x0+6+d,j=95+b;mapa[j][i]='g';SANT.add(i+','+j)}});
+ constroi(93,80,'sino','',5,2);
+ // a região de gelo também tem santuário, para os únicos de gelo, dragão e psíquico
+ const gelo=REG.find(g=>g.n==='Vale Congelado'||g.n==='Serra dos Cristais');
+ if(gelo){let n=0;const[gx,gy,gw,gh]=gelo.r;for(let j=gy;j<gy+gh&&n<6;j++)for(let i=gx;i<gx+gw&&n<6;i++)if(mapa[j]?.[i]==='g'){SANT.add(i+','+j);n++}}
+ [[31,69],[60,74],[90,68],[3,97],[100,85]].forEach(([i,j],n)=>{mapa[j][i]='.';baus.push({i,j,id:'w'+n})});
+ npcs.push({id:'noel',nome:'Pescador Noel',i:14,j:61,cor:'#c4202f',pede:'Do outro lado do lago, dizem, um sino toca sozinho.',val:()=>0,meta:1,moedas:0});
+}
+TC.sino=['#59616d','','#2a2438','#171322','Caverna dos Sinos'];
+for(const n of[1,2]){
+ aplica(GERACOES[n]);montaSul();
+ const p=GERACOES[n],s=p.S;s[n===1?'jingle':'zjingle']=[CORJ,'fogo','metal'];
+ GERACOES[n]={...foto(),S:s,nome:p.nome,resumo:p.resumo};
+}
+RARIDADE.jingle=RARIDADE.zjingle='x';
+GER=1;aplica(GERACOES[1]);
+
+/* ---------- ambientes: cada lugar tem seus tipos ---------- */
+const TERRA_FIRME=['fogo','planta','sombrio','veneno','inseto','veloz'];
+const AMBIENTE={
+ 'Vale Congelado':['gelo','dragao','psiquico'],'Picos Azuis':['veloz','raio'],'Floresta Antiga':['planta','inseto'],'Serra de Ferro':['veloz','lutador'],'Planalto Radiante':['luz','fada'],'Costa Coral':['planta','veloz','lutador'],'Pântano Sussurrante':['veneno','sombrio'],'Campos Vulcânicos':['fogo','sombrio'],'Bosque da Aurora':['fantasma','fada','luz'],
+ 'Colinas do Moinho':['planta','veloz','inseto'],'Vale dos Sonhos':['fada','luz'],'Serra dos Cristais':['gelo','dragao','psiquico'],'Céu dos Dragões':['veloz','raio','luz'],'Litoral da Alvorada':['planta','inseto','fogo'],'Bosque dos Casulos':['inseto','veneno'],'Planície de Cinzas':['fogo','sombrio'],'Dunas Elétricas':['raio','veloz'],'Brejo Nanquim':['veneno','sombrio'],'Campos do Tambor':['lutador','veloz'],'Baía Safira':['planta','fada'],'Terras do Crepúsculo':['sombrio','fantasma','veneno']};
+const CAMARAS=['pedra','terra','metal','normal','sombrio'];
+const rocha=id=>S[id][1]==='terra'&&/Pedr|Roch|Penhas|Argil|Torr|Tijol|Mural|Coloss/.test(S[id][0]);
+const serve=(id,t)=>t==='pedra'?rocha(id):t==='terra'?S[id][1]==='terra'&&!rocha(id):S[id][1]===t;
+const selvagens=()=>Object.keys(S).filter(id=>!isJ(id)&&!/^(e_|zi|chudar|asunfler|plomodov|piero)/.test(id));
+const estagioOk=(id,nv)=>{const d=DEF2[id];return!d||d.unico||d.st===1||(d.st===2&&nv>=14)||(d.st===3&&nv>=28)};
+const aguaGrande=(i,j)=>[[0,0],[-1,0],[0,-1],[-1,-1]].some(([u,v])=>[[0,0],[1,0],[0,1],[1,1]].every(([a,b])=>mapa[j+v+b]?.[i+u+a]==='W'));
+const margem=(i,j)=>{for(let v=-2;v<3;v++)for(let u=-2;u<3;u++)if(mapa[j+v]?.[i+u]==='W'&&aguaGrande(i+u,j+v))return true;return false};
+let nadando=false,braco=0,proximo=null;
+const trecho=i=>i<45?0:i<74?1:2; // margem rasa, águas fundas, baía dos sinos
+const NOME_TRECHO=['Margem Rasa','Águas Fundas','Baía dos Sinos'];
+function peixe(){
+ const i=Math.floor(wp.x/C),lago=wp.y>62*C,k=lago?trecho(i):0,nv=[12,24,18][k];
+ const tipo=Math.random()<(lago?[.75,.92,.45][k]:.85)?'agua':'voador',fundo_=lago&&k===1;
+ let pool=selvagens().filter(id=>S[id][1]===tipo&&estagioOk(id,lago?nv+6:12));
+ if(!fundo_)pool=pool.filter(id=>!DEF2[id]?.unico);
+ return sorteiaRar(pool,fundo_);
+}
+selvagem=function(){
+ if(proximo){const p=proximo;proximo=null;return p}
+ if(nadando)return peixe();
+ const i=Math.floor(wp.x/C),j=Math.floor((wp.y+8)/C),g=regiaoEm(i,j),sant=noSantuario();
+ let tipos=g?.camara!==undefined?[CAMARAS[g.camara]]:AMBIENTE[g?.n]||TERRA_FIRME;
+ if(g?.camara===undefined&&margem(i,j)&&Math.random()<.3)tipos=['agua','voador'];
+ const nv=g?.nv||Math.max(J.time[J.at].nv,6);
+ let pool=selvagens().filter(id=>tipos.some(t=>serve(id,t)));
+ const certos=pool.filter(id=>estagioOk(id,nv));if(certos.length)pool=certos;
+ if(!sant)pool=pool.filter(id=>!DEF2[id]?.unico);
+ const id=sorteiaRar(pool,sant);
+ if(RARIDADE[id]==='l'||RARIDADE[id]==='m')setTimeout(()=>msg(`${rar(id)[1]} Um Ponlon ${rar(id)[0].toUpperCase()} apareceu: ${S[id][0]}!`),50);
+ return id;
+};
+regiaoNova=()=>true;
+
+/* ---------- natação ---------- */
+const nada_=id=>S[id][1]==='agua'||S[id][2]==='agua';
+const nadador=()=>J?.time.find(m=>nada_(m.id)&&m.hp>0);
+const estiloNado=id=>{const h=num(id);return{vel:2.3+(h%13)/10,jeito:['salta','serpenteia','boia'][h%3]}};
+function nadar(){
+ if(!J||modo!=='mundo'||dentro||dialogo||voando||nadando)return;
+ if(!nadador())return msg('Você precisa de um Ponlon aquático no time. O Pescador Noel, no Lago Estrelado (ao sul), pode ajudar.');
+ const pi=Math.floor(wp.x/C),pj=Math.floor((wp.y+8)/C);let melhor=null;
+ for(let v=-2;v<3;v++)for(let u=-2;u<3;u++){const i=pi+u,j=pj+v,d=Math.hypot(i*C+15-wp.x,j*C+15-wp.y);if(d<52&&mapa[j]?.[i]==='W'&&aguaGrande(i,j)&&(!melhor||d<melhor.d))melhor={i,j,d}}
+ if(!melhor)return msg('Aqui não há água suficiente para nadar. Chegue perto de um lago.');
+ wp={x:melhor.i*C+15,y:melhor.j*C+15};nadando=true;braco=0;botoes();msg(`Você está nadando com ${S[nadador().id][0]}!`);
+}
+function ondas(px,py,k){x.strokeStyle='rgba(255,255,255,.75)';x.lineWidth=2;for(let n=0;n<3;n++){const f=(t*k+n*14)%42;x.globalAlpha=1-f/42;x.beginPath();x.ellipse(px,py+8,14+f*.7,6+f*.28,0,0,7);x.stroke()}x.globalAlpha=1}
+function aguas(){
+ const m=nadador()||J.time.find(m=>nada_(m.id));
+ if(!m||mapa[Math.floor(wp.y/C)]?.[Math.floor(wp.x/C)]!=='W'){nadando=false;botoes();return}
+ const e=estiloNado(m.id),mexe=hx||dy_;if(hx)olha=hx;
+ if(mexe){
+  for(const[ex,ey]of[[hx,0],[0,dy_]]){if(!ex&&!ey)continue;const nx=wp.x+ex*e.vel,ny=wp.y+ey*e.vel,fi=Math.floor((nx+ex*9)/C),fj=Math.floor((ny+ey*9)/C),k=mapa[fj]?.[fi];
+   if(k==='W'){wp.x=nx;wp.y=ny}
+   else if(k&&!'TWHD'.includes(k)){wp={x:fi*C+15,y:fj*C+10};nadando=false;passo=0;botoes();msg('Você saiu da água.');return}}
+  braco+=e.vel;if(braco>100&&Math.random()<.02){braco=0;batalha();return}
+ }
+ const cx=lim(wp.x-180,0,W*C-360),cy=lim(wp.y-200,0,H*C-400);
+ x.save();x.translate(-cx,-cy);desenhaMapa(cx,cy);
+ for(const p of Object.values(outros))if(!p.d||p.d===1000||p.d===2000)outro(p);
+ const f=olha<0?-1:1;let ox=0,oy=Math.sin(t/12)*2;
+ if(e.jeito==='salta')oy=-Math.abs(Math.sin(t/(mexe?7:16)))*(mexe?10:3);
+ if(e.jeito==='serpenteia'){ox=Math.sin(t/(mexe?5:20))*(mexe?5:2)}
+ ondas(wp.x,wp.y,mexe?1.6:.6);
+ bicho(x,m.id,wp.x+ox,wp.y-6+oy,19,f);pessoa(wp.x+ox-f*7,wp.y-22+oy,false);
+ x.fillStyle='rgba(61,155,233,.72)';x.beginPath();x.moveTo(wp.x-30,wp.y+5);for(let a=-30;a<=30;a+=6)x.lineTo(wp.x+a,wp.y+5+Math.sin(t/6+a/7)*2);x.quadraticCurveTo(wp.x,wp.y+27,wp.x-30,wp.y+5);x.fill();
+ x.restore();
+ x.fillStyle='rgba(29,33,64,.85)';x.fillRect(6,6,348,22);x.fillStyle='#fff';x.font='bold 12px system-ui';x.fillText('≈ Nadando'+(wp.y>62*C?' · '+NOME_TRECHO[trecho(Math.floor(wp.x/C))]:''),12,21);
+}
+const mundoG=mundo;
+mundo=function(){
+ if(dialogo){hx=0;dy_=0}
+ if(voando||dentro)nadando=false;
+ nadando?aguas():mundoG();
+};
+const conversaG=conversa;
+conversa=function(n){
+ if(n.id!=='noel')return conversaG(n);
+ if(J.jingle)return fala(n.nome,['Então você ouviu o sino de perto! Feliz aventura, o ano inteiro.']);
+ if(!J.time.some(m=>nada_(m.id))){const id=GER===1?'q_4_0':'zf2_0';return fala(n.nome,['Sem um nadador ninguém atravessa este lago.',`Leve este ${S[id][0]}. Ele nada como ninguém!`],()=>{J.time.push(novo(id,Math.max(8,J.time[J.at].nv-2)));J.vistos[id]=1;J.missoes.noel={base:0,ok:true};salva();botoes();msg(`${S[id][0]} entrou no time. Perto da água, toque em Nadar.`)})}
+ fala(n.nome,['Do outro lado do lago, lá no canto mais distante, um sino toca sozinho.','Procure uma rocha com uma fresta escura. E leve quadrados mágicos!']);
+};
+/* sobre o lago e as grutas há nevasca: não se voa */
+const LIMITE_VOO=58*C;
+const montarG=montar;
+montar=function(){if(!voando&&(nadando||wp.y>LIMITE_VOO))return msg(nadando?'Saia da água antes de montar.':'Uma nevasca encantada impede o voo sobre o lago e as grutas.');montarG()};
+const vooG=voo;
+voo=function(){vooG();if(wp.y>LIMITE_VOO){wp.y=LIMITE_VOO;destino=null;if(t%60===0)msg('A nevasca sobre o lago não deixa passar voando.')}};
+const viagemG=viagem;
+viagem=function(){if(J&&!dentro&&wp.y>LIMITE_VOO)return msg('Daqui não dá para voar. Volte ao norte do lago.');viagemG()};
+
+/* ---------- desenho: rochas, pedrinhas e a entrada escondida ---------- */
+function pedra(a,b,w,h,c1,c2){x.fillStyle=c1;x.beginPath();x.moveTo(a,b+h);x.lineTo(a+w*.12,b+h*.3);x.lineTo(a+w*.45,b);x.lineTo(a+w*.82,b+h*.2);x.lineTo(a+w,b+h);x.closePath();x.fill();x.fillStyle=c2;x.beginPath();x.moveTo(a+w*.45,b);x.lineTo(a+w*.82,b+h*.2);x.lineTo(a+w*.6,b+h*.55);x.closePath();x.fill()}
+const mapaG=desenhaMapa;
+desenhaMapa=function(cx,cy){
+ mapaG(cx,cy);
+ for(let j=Math.max(83,Math.floor(cy/C));j<=(cy+400)/C&&j<H;j++)for(let i=Math.floor(cx/C);i<=(cx+360)/C&&i<W;i++){const k=mapa[j][i],g=regiaoEm(i,j),a=i*C,b=j*C;if(!g||!'Tg'.includes(k))continue;
+  x.fillStyle=g.chao[(i+j)%2];x.fillRect(a,b,C,C);
+  if(k==='T')pedra(a,b+2,C,28,g.arv[0],g.arv[1]);
+  else for(let n=0;n<3;n++)pedra(a+2+n*9,b+12+(n*7+i*3)%10,9,8,'#8d8478','#c9c0b0');
+  if(SANT.has(i+','+j)&&(t+i*9)%60<30){x.fillStyle='#ffe66d';x.fillRect(a+13,b+6,4,4)}
+ }
+ for(const c of casas)if(c.t==='sino'){const a=c.i*C,b=c.j*C;pedra(a-8,b-22,100,82,'#6b6f7c','#8b90a0');pedra(a+66,b-8,92,68,'#5c606c','#7c8190');pedra(a+40,b-2,70,62,'#737886','#959bab');
+  x.fillStyle='#15111f';x.beginPath();x.ellipse(c.di*C+15,c.dj*C+24,9,15,.2,0,7);x.fill();
+  if((t%150)<50){x.fillStyle='#ffd45c';x.font='14px system-ui';x.fillText('♪',c.di*C+22,c.dj*C+4-(t%150)/3)}}
+};
+const fundoN=fundo;
+fundo=function(cam){
+ const g=B&&!B.fila&&regiao();
+ if(B&&(nadando||dentro?.t==='sino'||g?.camara!==undefined)){
+  const agua=nadando,gr=x.createLinearGradient(0,0,0,CHAO);gr.addColorStop(0,agua?'#5f6fd0':'#120e1c');gr.addColorStop(1,agua?'#cdeefa':g?.chao?.[0]||'#3a3050');x.fillStyle=gr;x.fillRect(-9,-9,378,418);
+  if(agua){x.fillStyle='#2f86cc';x.fillRect(-9,CHAO-6,378,110);x.strokeStyle='#8fd3ff';x.lineWidth=2;for(let n=0;n<6;n++){x.beginPath();for(let a=-9;a<370;a+=12)x.lineTo(a,CHAO+6+n*16+Math.sin(a/22+t/14+n)*3);x.stroke()}}
+  else{for(let n=0;n<8;n++){pedra(n*50-20,CHAO-70-(n*31)%60,70,80+(n*31)%60,'#2a2436','#3a3348');x.fillStyle='#2a2436';x.beginPath();x.moveTo(n*52,0);x.lineTo(n*52+14,30+(n*23)%40);x.lineTo(n*52+28,0);x.fill()}x.fillStyle='#4a4258';x.fillRect(-9,CHAO,378,110)}
+  return;
+ }
+ fundoN(cam);
+};
+
+/* ---------- som simples ---------- */
+let som_=null;
+function tom(freq,dur=.22,tipo='triangle',atraso=0){
+ try{som_??=new(window.AudioContext||window.webkitAudioContext)();som_.resume?.();const o=som_.createOscillator(),g=som_.createGain(),i=som_.currentTime+atraso;o.type=tipo;o.frequency.value=freq;g.gain.setValueAtTime(.0001,i);g.gain.exponentialRampToValueAtTime(.18,i+.02);g.gain.exponentialRampToValueAtTime(.0001,i+dur);o.connect(g);g.connect(som_.destination);o.start(i);o.stop(i+dur+.05)}catch(e){}
+}
+
+/* ---------- puzzle dos sinos: 3 rodadas (4, 5 e 6 toques) ---------- */
+const SINOS=[['Vermelho','#e0403f','●',523],['Verde','#2f9a55','▲',659],['Azul','#3b7fd9','■',784],['Dourado','#d9a31f','★',988]];
+let pz=null;
+// depois de um erro, nenhuma posição repete a sequência anterior
+const novaSeq=(n,velha=[])=>Array.from({length:n},(_,i)=>{const op=[0,1,2,3].filter(v=>v!==velha[i]);return escolhe(op)});
+function painelSinos(){
+ pz={rodada:0,seq:novaSeq(4,pz?.seq),pos:0,mostrando:true};
+ abre(`<h2>Os sinos antigos</h2><p id="pi" aria-live="polite">Observe a ordem.</p><div class="g">${SINOS.map(([n,c,s],k)=>`<button data-s="${k}" style="background:${c};border-color:#fff;height:78px;font-size:26px;color:#fff">${s}<br><small style="font-size:13px">${n}</small></button>`).join('')}</div><p><button id="ver">Começar</button> <button id="v">Sair</button></p>`);
+ $('v').onclick=fecha;
+ $('janela').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>toca(+b.dataset.s));
+ $('ver').onclick=()=>{$('ver').hidden=true;mostraSeq()};
+}
+function acende(k,ms=380){const b=$('janela').querySelector(`[data-s="${k}"]`);if(!b)return;b.style.filter='brightness(1.9)';b.style.transform='scale(1.08)';b.style.boxShadow=`0 0 24px ${SINOS[k][1]}`;tom(SINOS[k][3],ms/1000);setTimeout(()=>{b.style.filter=b.style.transform=b.style.boxShadow=''},ms)}
+function mostraSeq(){
+ const p=pz;p.mostrando=true;p.pos=0;if(!$('pi'))return;$('pi').textContent=`Rodada ${p.rodada+1} de 3: memorize os ${p.seq.length} toques...`;
+ p.seq.forEach((k,i)=>setTimeout(()=>{if(pz===p&&$('pi'))acende(k)},600+i*620));
+ setTimeout(()=>{if(pz===p&&$('pi')){p.mostrando=false;$('pi').textContent='Sua vez! Repita a ordem.'}},600+p.seq.length*620);
+}
+function toca(k){
+ const p=pz;if(!p||p.mostrando||!$('pi'))return;
+ acende(k,220);
+ if(k!==p.seq[p.pos]){
+  p.mostrando=true;tom(140,.45,'sawtooth');tom(100,.5,'sawtooth',.12);const j=$('janela');j.style.background='rgba(150,20,30,.96)';j.animate?.([{transform:'translateX(-10px)'},{transform:'translateX(10px)'},{transform:'translateX(0)'}],{duration:220,iterations:2});setTimeout(()=>j.style.background='',650);
+  $('pi').textContent='✖ Errou! Os sinos mudaram a sequência. Voltando à rodada 1...';p.rodada=0;p.seq=novaSeq(4,p.seq);setTimeout(()=>{if(pz===p)mostraSeq()},1300);return}
+ if(++p.pos<p.seq.length){$('pi').textContent=`✔ ${p.pos} de ${p.seq.length}`;return}
+ p.mostrando=true;SINOS.forEach((s,i)=>tom(s[3],.3,'triangle',.15+i*.09));
+ if(++p.rodada<3){$('pi').textContent='✔ Rodada completa!';p.seq=novaSeq(4+p.rodada);setTimeout(()=>{if(pz===p)mostraSeq()},1100);return}
+ $('pi').textContent='✨ Os sinos ressoam juntos!';J.sino=1;perto=false;salva();setTimeout(()=>{if(pz===p){pz=null;fecha();msg('A parede se abriu! Há uma passagem secreta no fundo da caverna.')}},1200);
+}
+/* a caverna e a câmara secreta */
+function lutaJingle(){
+ proximo=idJ();batalha();
+ if(B){B.ini.nv=25;B.ini.hp=maxhp(B.ini);msg('✹ Jingle Bell, o Extra Mítico, apareceu! Enfraqueça-o e use um quadrado mágico.')}
+}
+const interiorG=interior;
+interior=function(){
+ const c=dentro;if(c.t!=='sino')return interiorG();
+ wp.x=lim(wp.x+hx*3,45,315);wp.y=lim(wp.y+dy_*3,J.sino?140:215,372);
+ x.fillStyle='#2a2438';x.fillRect(0,0,360,400);
+ x.fillStyle='#171322';x.fillRect(0,0,360,120);x.fillRect(0,0,30,400);x.fillRect(330,0,30,400);
+ for(let n=0;n<9;n++){x.fillStyle='#171322';x.beginPath();x.moveTo(n*42,118);x.lineTo(n*42+16,128+(n*19)%34);x.lineTo(n*42+32,118);x.fill()}
+ for(const a of[52,308]){x.fillStyle='#e8ddc8';x.fillRect(a-4,240,8,22);x.fillStyle='rgba(255,190,70,.18)';x.beginPath();x.arc(a,232,30+Math.sin(t/5+a)*3,0,7);x.fill();x.fillStyle='#ffb02e';x.beginPath();x.ellipse(a,233,4,7+Math.sin(t/4+a),0,0,7);x.fill()}
+ if(J.sino){const gr=x.createRadialGradient(180,130,8,180,130,95);gr.addColorStop(0,'#fff0b0');gr.addColorStop(1,'rgba(255,200,80,0)');x.fillStyle=gr;x.fillRect(80,30,200,200);x.fillStyle='rgba(255,255,255,.8)';for(let n=0;n<16;n++)x.fillRect(95+(n*47)%170+Math.sin(t/20+n)*6,(n*29+t)%150+40,3,3)}
+ else{pedra(120,60,120,85,'#3a3348','#4a4258');x.fillStyle='#59616d';x.fillRect(112,185,136,14);SINOS.forEach(([,cor],k)=>{const a=130+k*33,o=Math.sin(t/14+k)*2;x.fillStyle=cor;x.beginPath();x.moveTo(a-11,185);x.quadraticCurveTo(a-10,162+o,a,162+o);x.quadraticCurveTo(a+10,162+o,a+11,185);x.fill();x.fillStyle='#ffe9a8';x.fillRect(a-2,184,4,4)})}
+ x.fillStyle='#e04b4b';x.fillRect(150,378,60,22);
+ x.fillStyle='#fff';x.font='bold 15px system-ui';x.textAlign='center';x.fillText(J.sino?'Câmara dos Sinos':'Caverna dos Sinos',180,24);x.textAlign='left';
+ if(J.sino){if(!J.jingle)bicho(x,idJ(),180,152,27);else{x.fillStyle='#ffe9a8';x.font='12px system-ui';x.textAlign='center';x.fillText('O sino agora toca com você.',180,150);x.textAlign='left'}}
+ for(const p of Object.values(outros))if(p.d===c.n+1)outro(p);
+ pessoa(wp.x,wp.y,!!(hx||dy_));
+ const agora=J.sino?(!J.jingle&&wp.y<200&&Math.abs(wp.x-180)<60):(wp.y<240&&Math.abs(wp.x-180)<75);
+ if(agora&&!perto){perto=true;J.sino?fala(CORJ,['Jing... jing! Ho ho ho!','Poucos cruzam o lago e escutam os sinos. Mostre o seu coração!'],lutaJingle):painelSinos();return}
+ if(!agora&&wp.y>250)perto=false;
+ if(wp.y>=370&&Math.abs(wp.x-180)<32){wp={x:c.di*C+15,y:(c.dj+1)*C+12};dentro=null;msg('Você saiu.')}
+};
+
+/* ---------- Jingle Bell ---------- */
+function desenhaJingle(c,px,py,r,f,branco){
+ const s=r/40,salto=Math.abs(Math.sin(t/13))*4,balanco=Math.sin(t/9)*.16;
+ const P=(d,cor,linha=1)=>{c.fillStyle=branco?'#fff':cor;c.fill(pt(d));if(linha)c.stroke(pt(d))};
+ c.save();c.translate(px,py);c.scale(f*s,s);c.lineJoin='round';c.lineCap='round';c.lineWidth=2.6;c.strokeStyle='#1b1a2e';
+ P(E2(0,50,30,5),'rgba(0,0,0,.22)',0);c.translate(0,-salto);
+ P('M14-6C40-16 52 8 44 26C36 38 18 34 14 22Z','#8a5a30');P('M26-12L40-16L44-2L30 2Z','#2f9a55');c.beginPath();c.moveTo(33,-14);c.lineTo(37,0);c.stroke();
+ P('M-20 36L-24 48L-6 48L-6 36ZM6 36L6 48L24 48L20 36Z','#2a2a36');
+ P('M-20-2C-32 10-32 30-24 40C-8 46 8 46 24 40C32 30 32 10 20-2C8-8-8-8-20-2Z','#d9262f');
+ P('M-25 37C-8 45 8 45 25 37L27 43C8 51-8 51-27 43Z','#fff8ee');
+ P(O(0,22,13),'#cfd6e2');P('M-13 22L13 22','#8a93a6');c.beginPath();c.arc(0,29,3.5,0,7);c.fillStyle='#1b1a2e';c.fill();P('M-7 17Q0 13 7 17','rgba(0,0,0,0)');
+ for(const l of[-1,1]){c.save();c.translate(l*24,8);c.rotate(l*Math.sin(t/11)*.18);P(E2(l*7,7,8,7),'#aeb6c6');P(E2(l*2,1,7,5),'#fff8ee');c.restore()}
+ P('M-19-18C-19-34 19-34 19-18C19-4-19-4-19-18Z','#f2c9a0');
+ c.save();c.translate(0,-6);c.scale(1,1+Math.sin(t/5)*.05);P('M-21-8C-28 4-16 10-12 6C-12 18 0 16 0 12C0 16 12 18 12 6C16 10 28 4 21-8C12 0 6-6 0-2C-6-6-12 0-21-8Z','#fff8ee');P('M-6 4Q0 12 6 4Q0 7-6 4Z','#ffb02e',0);c.restore();
+ P(O(0,-13,4.5),'#ff8a6a');
+ for(const a of[-8,8]){if((t%160)<7){c.beginPath();c.moveTo(a-4,-20);c.lineTo(a+4,-20);c.stroke()}else{P(E2(a,-20,3,4),'#1b1a2e',0);P(O(a-1,-22,1.2),'#fff',0)}}
+ P('M-22-28C-20-48 0-56 16-48C28-42 34-30 38-22L28-24C22-34 16-36 20-28Z','#d9262f');
+ P('M-23-31C-8-36 8-36 23-31L22-24C8-29-8-29-22-24Z','#fff8ee');
+ c.save();c.translate(36,-23);c.rotate(balanco*2.2);P('M-8 14C-8 2-5-1 0-1C5-1 8 2 8 14Z','#ffd23f');P(O(0,16,3),'#b98a1f');c.restore();
+ P('M-10-38L-2-44L2-36L-6-34Z','#2f9a55');P(O(-1,-36,2.5),'#ff3b3b',0);P(O(-7,-36,2.5),'#ff3b3b',0);
+ for(let n=0;n<6;n++){const a=t/38+n*1.047,ex=Math.cos(a)*47,ey=Math.sin(a)*30+4;if(n%2){c.strokeStyle='#dff6ff';c.lineWidth=1.8;for(let k=0;k<3;k++){c.beginPath();c.moveTo(ex-4*Math.cos(k*1.047),ey-4*Math.sin(k*1.047));c.lineTo(ex+4*Math.cos(k*1.047),ey+4*Math.sin(k*1.047));c.stroke()}}else{c.fillStyle='#ffb02e';c.beginPath();c.ellipse(ex,ey,2.4,4+Math.sin(t/4+n),0,0,7);c.fill()}}
+ if(t%110<34){c.strokeStyle='rgba(255,210,70,.9)';c.lineWidth=2;const o=(t%110)/2;for(const l of[-1,1]){c.beginPath();c.arc(l*30,-16,12+o,l<0?2.4:-.7,l<0?3.9:.8);c.stroke()}}
+ c.restore();
+}
+const bichoN=bicho;bicho=function(c,id,px,py,r,f=1,branco){isJ(id)?desenhaJingle(c,px,py,r,f,branco):bichoN(c,id,px,py,r,f,branco)};
+const forteN=forte;forte=id=>isJ(id)||forteN(id);
+const atrN=atr;atr=id=>isJ(id)?{atq:114,def:112,vel:72}:atrN(id);
+const golpeN=golpeDe;golpeDe=id=>isJ(id)?{nome:'Trenó de Aço',ef:'area',tp:'metal'}:golpeN(id);
+const fichaN=ficha;ficha=id=>isJ(id)?{jeito:'generoso e brincalhão',historia:'Jingle Bell guarda a Caverna dos Sinos, além do Lago Estrelado. Ele aparece o ano inteiro para quem decifra os sinos.',hab:`Sino Cortante · Chaminé Ardente · Trenó de Aço (${TXT.area})`,...atr(id)}:fichaN(id);
+const ataN=ataca;
+ataca=function(especial){
+ const antes=B?.tiros.length;ataN(especial);
+ if(B&&B.tiros.length>antes&&isJ(J.time[J.at].id)){msg(`Jingle Bell usou ${especial?'Chaminé Ardente':'Sino Cortante'}!`);tom(988,.18);tom(1319,.22,'triangle',.08)}
+};
+const projN=projetil;
+projetil=function(s){
+ if(!isJ(s.meu?J.time[J.at].id:B.ini.id))return projN(s);
+ x.save();x.translate(s.x,s.y);x.scale(s.r/10,s.r/10);x.lineWidth=1.6;x.strokeStyle='#1b1a2e';x.shadowColor='#ffd23f';x.shadowBlur=14;
+ if(s.tp==='fogo'){x.rotate(t/7);x.fillStyle='#d9262f';x.fillRect(-9,-9,18,18);x.strokeRect(-9,-9,18,18);x.fillStyle='#ffd23f';x.fillRect(-2,-9,4,18);x.fillRect(-9,-2,18,4)}
+ else{x.rotate(Math.sin(t/3)*.5);x.fillStyle=s.tp==='metal'?'#cfd6e2':'#ffd23f';x.fill(pt('M-10 8C-10-6-5-11 0-11C5-11 10-6 10 8Z'));x.stroke(pt('M-10 8C-10-6-5-11 0-11C5-11 10-6 10 8Z'));x.fill(pt(O(0,10,3)))}
+ x.restore();if(t%3===0)parts.push({x:s.x,y:s.y,vx:Math.random()*2-1,vy:Math.random()*2-1,v:16,k:['#fff','#ff3b3b','#ffd23f'][t%9/3|0]});
+};
+const venceuN=venceu;
+venceu=function(){const ej=B&&isJ(B.ini.id)&&!B.fila;venceuN();if(ej&&!J.jingle)msg('Jingle Bell recuou para a câmara. Volte e capture-o com um quadrado mágico.')};
+
+/* ---------- botões permanentes: Nadar e Servidores ---------- */
+const botoesG=botoes;
+botoes=function(){
+ botoesG();if(dialogo||modo==='batalha')return;
+ const poe=(n,f)=>{const b=document.createElement('button');b.textContent=n;b.onpointerdown=e=>{e.preventDefault();f()};b.onkeydown=e=>{if(e.key==='Enter')f()};$('acoes').append(b)};
+ if(J&&!nadando&&!voando&&!dentro&&J.time.some(m=>nada_(m.id)))poe('Nadar',nadar);
+ poe('Servidores',()=>{if(modo==='mundo')tenta(servidores)});
+};
+/* ===== correções e início do jogo (sempre o ÚLTIMO módulo) ===== */
+// Conserta saves antigos ou incompletos sem apagar o que dá para aproveitar
+function conserta(s){
+ if(!s||!Array.isArray(s.time))return null;
+ s.time=s.time.filter(m=>m&&Object.hasOwn(S,m.id));
+ if(!s.time.length)return null;
+ for(const m of s.time){m.nv=Number.isFinite(m.nv)?lim(Math.round(m.nv),1,100):5;m.xp=Number.isFinite(m.xp)?m.xp:0;m.hp=Number.isFinite(m.hp)?lim(m.hp,0,maxhp(m)):maxhp(m)}
+ const padrao={at:0,quad:12,ping:{},baus:[],moedas:100,quads:{prata:0,ouro:0},pocoes:2,vistos:{},vencidos:{},turnos:true,usados:{},missoes:{},vit:0,capt:0,ins:{},puz:{}};
+ for(const k in padrao)s[k]??=padrao[k];
+ s.gen=GER;
+ s.at=Number.isInteger(s.at)?lim(s.at,0,s.time.length-1):0;
+ return s;
+}
+function socorro(e){
+ abre(`<h2>Algo deu errado</h2><p>Seu jogo salvo continua guardado. Tire um print desta tela para pedir o conserto.</p><p><small>${String(e?.message||e).replace(/[<>&]/g,'')}</small></p><button id="v">Voltar para a Vila Brisa</button>`);
+ $('v').onclick=()=>{falhas=0;B=null;dentro=null;dialogo=null;voando=false;wp={x:345,y:1005};fecha()};
+}
+try{iniciar()}catch(e){console.error(e);try{socorro(e)}catch(_){msg('Erro ao abrir: '+e.message)}requestAnimationFrame(loop)}
 </script>
 </body></html>
