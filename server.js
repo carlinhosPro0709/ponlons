@@ -14,7 +14,7 @@ const erro=m=>{throw new Error(m)};
 const envia=(id,tipo,dados)=>{const o=online.get(id);if(o?.res)o.res.write(`event: ${tipo}\ndata: ${JSON.stringify(dados)}\n\n`)};
 const naSala=s=>[...online].filter(([,o])=>o.sala===s).map(([id])=>id);
 const todos=(s,tipo,dados)=>naSala(s).forEach(id=>envia(id,tipo,dados));
-const jogadores=s=>naSala(s).map(id=>{const o=online.get(id);return{id,nome:db.contas[id].nome,x:o.x,y:o.y,d:o.d}});
+const jogadores=s=>naSala(s).map(id=>{const o=online.get(id);return{id,nome:db.contas[id].nome,x:o.x,y:o.y,d:o.d,r:o.r}});
 const resumo=(id,s)=>({id,nome:s.nome,desc:s.desc,publico:s.publico,senha:!!s.senha,limite:s.limite,n:naSala(id).length,regiao:s.regiao,permanente:s.permanente,geracao:s.ger||1});
 function sai(id){
  const o=online.get(id);if(!o?.sala)return;const s=o.sala;o.sala=null;
@@ -30,14 +30,17 @@ const GERS={1:id=>!/^[yz]/.test(id),2:id=>id.startsWith('z')};
 function limpaEstado(e,ger){
  if(!e||!Array.isArray(e.time)||!e.time.length||e.time.length>500)erro('Time inválido.');
  const vistos=new Set();
- for(const m of e.time){
-  if(!/^[a-z0-9_]{2,20}$/.test(m.id)||!/^[a-z0-9]{6,20}$/.test(m.u)||vistos.has(m.u)||!Number.isInteger(m.nv)||m.nv<1||m.nv>100||!Number.isFinite(m.hp)||!Number.isFinite(m.xp))erro('Time inválido.');
+ if(e.box!==undefined&&(!Array.isArray(e.box)||e.box.length>4000||e.time.length>6))erro('Time com no máximo 6; o resto vai para a PonBox.');
+ for(const m of[...e.time,...(e.box||[])]){
+  if(m.id==='guardiao'||!/^[a-z0-9_]{2,20}$/.test(m.id)||!/^[a-z0-9]{6,20}$/.test(m.u)||vistos.has(m.u)||!Number.isInteger(m.nv)||m.nv<1||m.nv>100||!Number.isFinite(m.hp)||!Number.isFinite(m.xp))erro('Time inválido.');
   if(!GERS[ger](m.id))erro('Esse Ponlon é de outra geração.');
   vistos.add(m.u);
  }
  return e;
 }
 const membro=(id)=>{const o=online.get(id),s=o?.sala&&db.servidores[o.sala];if(!s)erro('Você não está em um servidor.');return{o,s,sid:o.sala,m:s.membros[id]}};
+// aparência do avatar: só nomes curtos de cores e acessórios passam para os outros jogadores
+const roupa=r=>Object.fromEntries(['c','k','h','n','b','f'].map(k=>[k,/^[a-z0-9]{0,12}$/.test(r?.[k]??'')?r?.[k]??'':'']));
 const acoes={
  lista(id,b){const q=txt(b.busca,30).toLowerCase();return{meus:Object.entries(db.servidores).filter(([,s])=>(s.admin===id||Object.hasOwn(s.membros,id))&&!s.banidos.includes(id)).map(([k,s])=>({...resumo(k,s),dono:s.admin===id})).slice(0,30),servidores:Object.entries(db.servidores).filter(([,s])=>s.publico&&s.nome.toLowerCase().includes(q)).map(([k,s])=>resumo(k,s)).slice(0,100)}},
  criar(id,b){
@@ -61,11 +64,14 @@ const acoes={
  },
  sair(id){sai(id);return{}},
  sync(id,b){const{m}=membro(id);if(b.ver!==m.ver)return{conflito:true,estado:m.estado,ver:m.ver};m.estado=limpaEstado(b.estado,membro(id).s.ger||1);m.ver++;grava();return{ver:m.ver}},
- pos(id,b){const{o,sid}=membro(id);if(!Number.isFinite(b.x)||!Number.isFinite(b.y))erro('Posição inválida.');o.x=Math.max(0,Math.min(3120,b.x));o.y=Math.max(0,Math.min(3000,b.y));o.d=b.d|0;naSala(sid).forEach(p=>p!==id&&envia(p,'pos',{id,x:o.x,y:o.y,d:o.d}));return{}},
+ pos(id,b){const{o,sid}=membro(id);if(!Number.isFinite(b.x)||!Number.isFinite(b.y))erro('Posição inválida.');o.x=Math.max(0,Math.min(3120,b.x));o.y=Math.max(0,Math.min(3540,b.y));o.d=b.d|0;o.r=roupa(b.r);naSala(sid).forEach(p=>p!==id&&envia(p,'pos',{id,x:o.x,y:o.y,d:o.d,r:o.r}));return{}},
  dono(id,b){const k=process.env.CHAVE_DONO||'',v=String(b.chave||'');const n=(chutes.get(id)||0)+1;chutes.set(id,n);if(n>5)erro('Muitas tentativas. Tente mais tarde.');
   const h=x=>crypto.createHash('sha256').update(x).digest();if(k.length<8||!crypto.timingSafeEqual(h(k),h(v)))erro('Chave incorreta.');db.contas[id].dono=true;grava();return{dono:true}},
  chat(id,b){const{s,sid}=membro(id);const cru=String(b.texto??'').trim();
   if(cru.toLowerCase()==='max/dez'){if(!db.contas[id].dono)erro('Comando não disponível.');return{comando:'tudo'}}
+  if(cru.toLowerCase()==='ponlons/max'){ // só o dono; o servidor é quem altera o time guardado
+   if(!db.contas[id].dono)erro('Comando não disponível.');const m=s.membros[id];if(!m.estado?.time?.length)erro('Ainda não há um time salvo.');
+   for(const p of m.estado.time){p.nv=100;p.xp=0;p.hp=665}m.ver++;grava();return{comando:'nivel100',estado:m.estado,ver:m.ver,total:m.estado.time.length}}
   if(cru.startsWith('/'))erro('Comando desconhecido.');
   const t=txt(cru,160);if(!t)return{};const msg={nome:db.contas[id].nome,t};s.chat.push(msg);s.chat=s.chat.slice(-30);grava();todos(sid,'chat',msg);return{}},
  admin(id,b){
@@ -142,7 +148,7 @@ http.createServer((req,res)=>{
   return;
  }
  if(req.method==='POST'&&u.pathname.startsWith('/api/')){
-  let corpo='';req.on('data',d=>{corpo+=d;if(corpo.length>200000)req.destroy()});
+  let corpo='';req.on('data',d=>{corpo+=d;if(corpo.length>600000)req.destroy()});
   req.on('end',()=>{try{
    const a=u.pathname.slice(5),b=JSON.parse(corpo||'{}');
    if(a==='conta'){const ip=req.socket.remoteAddress,n=(porIP.get(ip)||0)+1;porIP.set(ip,n);if(n>20)erro('Aguarde um pouco.');
