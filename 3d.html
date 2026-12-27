@@ -1,0 +1,231 @@
+<title>Ponlons 3D teste</title>
+<meta name="claude:search" content="Mini teste em 3D do jogo Ponlons: escolha um inicial, ande pela Vila Brisa com o analógico e batalhe no mato alto. Visual de formas simples e coloridas, feito para celular.">
+<style>
+:root{color-scheme:dark;--bg:#1d2140;--fg:#fff;--card:#2b3060;--borda:#5b63a8;--ouro:#ffd23f}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#jogo{position:relative;height:100%;width:100%}
+canvas{display:block;width:100%;height:100%}
+button{font:700 15px system-ui;color:var(--fg);background:var(--card);border:2px solid var(--borda);border-radius:12px;padding:12px;min-height:46px}
+button:disabled{opacity:.45}
+.cx{position:absolute;background:rgba(29,33,64,.88);border-radius:12px;padding:8px 12px}
+#topo{left:10px;top:10px;right:10px;text-align:center}
+#joy{position:absolute;left:18px;bottom:20px;width:124px;height:124px;border-radius:50%;background:rgba(29,33,64,.45);border:3px solid rgba(255,255,255,.35)}
+#pino{position:absolute;left:35px;top:35px;width:48px;height:48px;border-radius:50%;background:#9aa4ff;border:3px solid #fff}
+#acoes{position:absolute;left:10px;right:10px;bottom:14px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vida{position:absolute;width:44%;top:62px}
+.vida b{display:block;font-size:13px;margin-bottom:5px}
+.barra{height:8px;background:#555;border-radius:4px;overflow:hidden}.barra i{display:block;height:100%;background:#5bd66f;transition:width .3s}
+#escolha{position:absolute;inset:auto 10px 14px 10px;text-align:center}
+#escolha div{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+[hidden]{display:none!important}
+</style>
+<div id="jogo">
+ <canvas id="cv"></canvas>
+ <div class="cx" id="topo">Escolha seu inicial</div>
+ <div class="cx vida" id="v1" style="left:10px" hidden><b></b><div class="barra"><i></i></div></div>
+ <div class="cx vida" id="v2" style="right:10px" hidden><b></b><div class="barra"><i></i></div></div>
+ <div id="joy" hidden><div id="pino"></div></div>
+ <div id="acoes" hidden><button data-a="atq">Ataque</button><button data-a="esp">Especial ★</button><button data-a="cap">Capturar</button><button data-a="fug">Fugir</button></div>
+ <div class="cx" id="escolha"><b>Toque em um nome para ver o modelo</b><div></div><button id="ok" style="margin-top:8px;width:100%;background:#c4202f">Começar</button></div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=$('cv'),gl=cv.getContext('webgl',{antialias:true});
+if(!gl){$('topo').textContent='Este aparelho não abriu o 3D (WebGL desligado).';throw new Error('sem webgl')}
+/* ---------- mini motor 3D ---------- */
+function shader(tp,src){const s=gl.createShader(tp);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(s));return s}
+const prog=gl.createProgram();
+gl.attachShader(prog,shader(gl.VERTEX_SHADER,`attribute vec3 p,n;uniform mat4 PV,M;uniform mat3 N;uniform float borda;varying vec3 vn;varying float d;
+void main(){vn=normalize(N*n);vec4 w=M*vec4(p,1.);if(borda>0.)w.xyz+=vn*borda;gl_Position=PV*w;d=gl_Position.w;}`));
+gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,`precision mediump float;uniform vec3 cor,ceu;uniform float liso,alfa;varying vec3 vn;varying float d;
+void main(){float l=dot(normalize(vn),normalize(vec3(.45,.8,.4)));float s=l>.55?1.08:l>.05?.86:.64;vec3 c=cor*mix(s,1.,liso);gl_FragColor=vec4(mix(c,ceu,clamp((d-22.)/26.,0.,1.)),alfa);}`));
+gl.linkProgram(prog);gl.useProgram(prog);
+const loc={p:gl.getAttribLocation(prog,'p'),n:gl.getAttribLocation(prog,'n')};
+for(const u of['PV','M','N','cor','ceu','liso','alfa','borda'])loc[u]=gl.getUniformLocation(prog,u);
+gl.enableVertexAttribArray(loc.p);gl.enableVertexAttribArray(loc.n);gl.enable(gl.DEPTH_TEST);gl.enable(gl.CULL_FACE);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+function malha(tris){ // cada triângulo vira pontos com a normal da superfície
+ const d=[];for(const t of tris)for(const v of t)d.push(...v[0],...v[1]);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW);return{b,n:d.length/6};
+}
+const norm=v=>{const l=Math.hypot(...v)||1;return v.map(a=>a/l)};
+function revolucao(perfil,lados){ // perfil: [raio,altura,nr,ny] de baixo para cima
+ const tris=[],pt=(k,a)=>{const[r,y,nr,ny]=perfil[k];return[[Math.cos(a)*r,y,Math.sin(a)*r],norm([Math.cos(a)*nr,ny,Math.sin(a)*nr])]};
+ for(let k=0;k<perfil.length-1;k++)for(let i=0;i<lados;i++){const a=i/lados*6.2832,b=(i+1)/lados*6.2832,A=pt(k,a),B=pt(k,b),C=pt(k+1,b),D=pt(k+1,a);tris.push([A,C,B],[A,D,C])}
+ return malha(tris);
+}
+const bola=revolucao([...Array(9)].map((_,k)=>{const a=-1.5708+k/8*3.1416;return[Math.cos(a),Math.sin(a),Math.cos(a),Math.sin(a)]}),14);
+const cone=revolucao([[0,-.5,0,-1],[1,-.5,0,-1],[1,-.5,1,.6],[0,.5,1,.6]],12);
+const tubo=revolucao([[0,-.5,0,-1],[1,-.5,0,-1],[1,-.5,1,0],[1,.5,1,0],[1,.5,0,1],[0,.5,0,1]],12);
+const caixa=(()=>{const t=[];for(let e=0;e<3;e++)for(const s of[-1,1]){const u=(e+1)%3,w=(e+2)%3,p=(a,b)=>{const v=[0,0,0],n=[0,0,0];v[e]=s*.5;v[u]=a*.5;v[w]=b*.5;n[e]=s;return[v,n]};
+ const q=[p(-1,-1),p(1,-1),p(1,1),p(-1,1)];if(s<0)q.reverse();t.push([q[0],q[1],q[2]],[q[0],q[2],q[3]])}return malha(t)})();
+const mul=(a,b)=>{const r=new Array(16);for(let c=0;c<4;c++)for(let l=0;l<4;l++)r[c*4+l]=a[l]*b[c*4]+a[4+l]*b[c*4+1]+a[8+l]*b[c*4+2]+a[12+l]*b[c*4+3];return r};
+function trs([x,y,z],[rx,ry,rz]=[0,0,0],[sx,sy,sz]=[1,1,1]){
+ const a=Math.cos(rx),b=Math.sin(rx),c=Math.cos(ry),d=Math.sin(ry),e=Math.cos(rz),f=Math.sin(rz);
+ return[(c*e+d*b*f)*sx,a*f*sx,(-d*e+c*b*f)*sx,0,(-c*f+d*b*e)*sy,a*e*sy,(d*f+c*b*e)*sy,0,d*a*sz,-b*sz,c*a*sz,0,x,y,z,1];
+}
+const ID=trs([0,0,0]);
+const rgb={};const cor=h=>rgb[h]??=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255);
+function desenha(m,h,M,contorno=0,liso=0,alfa=1){
+ // matriz das normais (inversa transposta), para luz certa em peças achatadas
+ const[a,b,c,,d,e,f,,g,i,j]=M,A=e*j-f*i,B=f*g-d*j,C=d*i-e*g,det=a*A+b*B+c*C||1;
+ gl.uniformMatrix3fv(loc.N,false,[A/det,B/det,C/det,(c*i-b*j)/det,(a*j-c*g)/det,(b*g-a*i)/det,(b*f-c*e)/det,(c*d-a*f)/det,(a*e-b*d)/det]);
+ gl.uniformMatrix4fv(loc.M,false,M);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.vertexAttribPointer(loc.p,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(loc.n,3,gl.FLOAT,false,24,12);
+ if(contorno){gl.cullFace(gl.FRONT);gl.uniform1f(loc.borda,contorno);gl.uniform3fv(loc.cor,cor('#1b1a2e'));gl.uniform1f(loc.liso,1);gl.uniform1f(loc.alfa,1);gl.drawArrays(gl.TRIANGLES,0,m.n);gl.cullFace(gl.BACK);gl.uniform1f(loc.borda,0)}
+ if(alfa<1){gl.enable(gl.BLEND);gl.depthMask(false)}
+ gl.uniform3fv(loc.cor,cor(h));gl.uniform1f(loc.liso,liso);gl.uniform1f(loc.alfa,alfa);gl.drawArrays(gl.TRIANGLES,0,m.n);
+ if(alfa<1){gl.disable(gl.BLEND);gl.depthMask(true)}
+}
+/* ---------- modelos ---------- */
+// peça: [forma, cor, posição, tamanho, giro, animação]
+const E=(c,p,s,a,r)=>[bola,c,p,s,r,a],C=(c,p,s,r,a)=>[cone,c,p,s,r,a],T=(c,p,s,r,a)=>[tubo,c,p,s,r,a],Q=(c,p,s,r,a)=>[caixa,c,p,s,r,a];
+const olhos=(x,y,z,r=.11)=>[-1,1].flatMap(s=>[E('#ffffff',[s*x,y,z],[r,r*1.25,r*.6],'pisca'),E('#1b1a2e',[s*x,y,z+r*.55],[r*.55,r*.75,r*.35],'pisca')]);
+const BICHOS={
+ chudar:{nome:'Chudar',tipo:'Fogo',cor:'#ff7a1a',golpe:'Labareda',p:[E('#f2602a',[0,.55,0],[.48,.52,.45]),E('#ffd27a',[0,.48,.22],[.32,.38,.28]),E('#f2602a',[0,1.22,.1],[.44,.4,.4]),E('#f2602a',[0,1.1,.44],[.24,.18,.2]),...olhos(.17,1.32,.43),
+  C('#ffd23f',[-.22,1.66,0],[.1,.36,.1],[-.3,0,.35]),C('#ffd23f',[.22,1.66,0],[.1,.36,.1],[-.3,0,-.35]),
+  C('#c4302a',[-.55,.85,-.2],[.12,.7,.38],[0,0,1.1],'asaE'),C('#c4302a',[.55,.85,-.2],[.12,.7,.38],[0,0,-1.1],'asaD'),
+  E('#f2602a',[-.26,.12,.12],[.18,.14,.24]),E('#f2602a',[.26,.12,.12],[.18,.14,.24]),E('#f2602a',[0,.34,-.48],[.2,.18,.25]),E('#f2602a',[0,.42,-.78],[.14,.13,.18]),C('#ffb02e',[0,.72,-.95],[.17,.42,.17],[-.2,0,0],'chama'),C('#fff07a',[0,.64,-.93],[.09,.24,.09],[-.2,0,0],'chama')]},
+ asunfler:{nome:'Asunfler',tipo:'Água',cor:'#3d9be9',golpe:'Jato Marinho',voa:.35,p:[E('#35a8e0',[0,.7,0],[.5,.48,.62]),E('#d6f6ff',[0,.55,.18],[.38,.3,.45]),...olhos(.22,.86,.53,.13),E('#1b6f9f',[0,.62,.6],[.12,.05,.06]),
+  C('#1b6fb8',[0,1.28,-.05],[.08,.55,.32],[-.35,0,0]),C('#7ff0ff',[-.6,.6,.1],[.07,.55,.3],[0,0,1.9],'asaE'),C('#7ff0ff',[.6,.6,.1],[.07,.55,.3],[0,0,-1.9],'asaD'),
+  E('#35a8e0',[0,.7,-.68],[.2,.2,.28],'cauda'),C('#1b6fb8',[0,1,-1],[.07,.55,.28],[-.8,0,0],'cauda'),C('#1b6fb8',[0,.42,-1],[.07,.55,.28],[3.9,0,0],'cauda')]},
+ plomodov:{nome:'Plomodov',tipo:'Planta',cor:'#3fbf6a',golpe:'Chicote de Seiva',p:[E('#8fd46c',[0,.45,.05],[.55,.38,.62]),E('#2f8f46',[0,.68,-.1],[.6,.46,.58]),E('#8fd46c',[0,.82,.58],[.36,.34,.34]),...olhos(.15,.92,.86,.09),
+  ...[[-.4,.35],[.4,.35],[-.4,-.35],[.4,-.35]].map(([a,b])=>T('#6fae52',[a,.15,b],[.16,.32,.16])),
+  C('#4fdc6a',[-.28,1.3,-.12],[.14,.55,.3],[0,0,.7],'folha'),C('#4fdc6a',[.28,1.3,-.12],[.14,.55,.3],[0,0,-.7],'folha'),E('#ff8ad8',[0,1.22,-.1],[.2,.17,.2]),E('#ffd23f',[0,1.36,-.1],[.09,.09,.09]),C('#4fdc6a',[0,1.3,.55],[.08,.34,.15],[.5,0,0],'folha')]},
+ piero:{nome:'Piero',tipo:'Voador',cor:'#a8c8ff',golpe:'Lâmina de Vento',voa:.55,p:[E('#8fb4f2',[0,.62,0],[.42,.5,.42]),E('#f4f4fa',[0,.52,.2],[.3,.36,.28]),E('#8fb4f2',[0,1.18,.08],[.34,.32,.32]),C('#ffb02e',[0,1.12,.48],[.13,.32,.1],[1.5708,0,0]),...olhos(.14,1.26,.35,.09),
+  C('#5b7fd8',[0,1.62,-.02],[.09,.42,.18],[-.5,0,0]),C('#e8f0ff',[-.82,.82,-.05],[.1,1.05,.34],[0,0,1.45],'asaE'),C('#e8f0ff',[.82,.82,-.05],[.1,1.05,.34],[0,0,-1.45],'asaD'),
+  C('#5b7fd8',[0,.45,-.6],[.22,.6,.07],[-1.8,0,0]),T('#ffb02e',[-.14,.05,.02],[.05,.25,.05]),T('#ffb02e',[.14,.05,.02],[.05,.25,.05])]},
+ normi:{nome:'Normi',tipo:'Normal',cor:'#e8c9a0',golpe:'Cabeçada Fofa',p:[E('#e8c9a0',[0,.55,0],[.55,.55,.5]),E('#fff1d6',[0,.45,.25],[.38,.36,.3]),...olhos(.2,.74,.45,.12),E('#c9465f',[0,.54,.53],[.07,.04,.04]),
+  C('#c99a6a',[-.34,1.18,0],[.16,.52,.14],[0,0,.45]),C('#c99a6a',[.34,1.18,0],[.16,.52,.14],[0,0,-.45]),E('#c99a6a',[-.26,.08,.15],[.18,.12,.24]),E('#c99a6a',[.26,.08,.15],[.18,.12,.24]),E('#fff1d6',[0,.5,-.55],[.18,.18,.18],'cauda')]}};
+let t=0;
+const sombra=(x,z,r)=>desenha(bola,'#1b1a2e',trs([x,.04,z],undefined,[r,.02,r]),0,1,.28);
+function bicho(id,x,y,z,giro,escala=1,passo=0,flash){
+ const d=BICHOS[id],alt=(d.voa||0)+(d.voa?Math.sin(t*3)*.1:Math.abs(Math.sin(passo))*.14);
+ sombra(x,z,.55*escala);
+ const base=trs([x,y+alt*escala,z],[0,giro,0],[escala,escala*(1+Math.sin(t*3.2)*.018),escala]);
+ for(const[m,c,p,s,r=[0,0,0],a]of d.p){
+  let[rx,ry,rz]=r,q=p,e=s;const bate=Math.sin(t*(d.voa?9:3))*(d.voa?.4:.15);
+  if(a==='asaE')rz+=bate;if(a==='asaD')rz-=bate;if(a==='folha')rz+=Math.sin(t*2+p[0]*5)*.12;
+  if(a==='cauda')q=[p[0]+Math.sin(t*4-p[2]*2)*.1,p[1],p[2]];if(a==='chama')e=[s[0]*(1+Math.sin(t*17)*.15),s[1]*(1+Math.sin(t*13)*.22),s[2]];if(a==='pisca'&&t%4<.13)e=[s[0],s[1]*.12,s[2]];
+  desenha(m,flash?'#ffffff':c,mul(base,trs(q,[rx,ry,rz],e)),a==='chama'?0:.028,a==='chama'?1:0);
+ }
+}
+function pessoa(x,z,giro,passo,camisa='#ff6b5c',bone='#ffcf3f'){
+ sombra(x,z,.42);
+ const base=trs([x,Math.abs(Math.sin(passo))*.06,z],[0,giro,0]),p=(m,c,q,s,r)=>desenha(m,c,mul(base,trs(q,r,s)),.025),o=Math.sin(passo)*.6;
+ for(const s of[-1,1]){p(tubo,'#2b3060',[s*.14,.27,Math.sin(s*o)*.14],[.11,.55,.11],[-s*o,0,0]);p(tubo,camisa,[s*.36,.8,-Math.sin(s*o)*.1],[.08,.48,.08],[s*o,0,s*.18])}
+ p(tubo,camisa,[0,.82,0],[.27,.6,.22]);p(bola,'#f0c29a',[0,1.38,0],[.3,.3,.3]);
+ p(bola,'#5a3a24',[0,1.46,-.06],[.31,.24,.3]);p(bola,bone,[0,1.56,0],[.32,.17,.32]);p(caixa,bone,[0,1.52,.33],[.36,.06,.28]);
+ for(const s of[-1,1])p(bola,'#1b1a2e',[s*.11,1.38,.28],[.035,.055,.03]);
+}
+/* ---------- a vila ---------- */
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const casas=[{x:-6,z:-5,teto:'#e0364f',nome:'Centro de Cura'},{x:6,z:-5,teto:'#3d9be9',nome:'Loja'},{x:-7,z:5,teto:'#ff9a4d',nome:'Casa'}];
+const arvores=[];for(let i=-18;i<=18;i+=2.4)for(const[x,z]of[[i,-15],[i,15],[-18,i*.82],[18,i*.82]])arvores.push([x+rnd(-.4,.4),z+rnd(-.4,.4),rnd(.85,1.25)]);
+arvores.push([-11,-9,1.1],[11,-10,1],[-12,9,.9],[3,10,1.1],[-2,-11,1]);
+const matos=[[6,3,13,9],[-5,8,0,12]].map(([a,b,c,d])=>({a,b,c,d}));
+const tufos=[];for(const m of matos)for(let x=m.a;x<m.c;x+=.62)for(let z=m.b;z<m.d;z+=.62)tufos.push([x+rnd(-.2,.2),z+rnd(-.2,.2),rnd(.45,.75)]);
+const flores=[...Array(46)].map(()=>[rnd(-15,15),rnd(-12,12),['#ff8ad8','#ffffff','#ffd23f'][Math.random()*3|0]]);
+const lago={x:-12,z:-1,rx:3,rz:4};
+function cenario(){
+ desenha(caixa,'#73c65a',trs([0,-.5,0],undefined,[60,1,54]));
+ for(const[x,z,w,d]of[[0,0,3,28],[0,-1.8,26,2.4]])desenha(caixa,'#e3c98f',trs([x,.005+(w>3?.004:0),z],undefined,[w,.02,d]));
+ desenha(tubo,'#e8d9a8',trs([lago.x,.0,lago.z],undefined,[lago.rx+.35,.05,lago.rz+.35]));
+ desenha(tubo,'#3d9be9',trs([lago.x,.02,lago.z],undefined,[lago.rx,.06,lago.rz]),0,1);
+ for(let k=0;k<6;k++)desenha(caixa,'#bfe9ff',trs([lago.x+Math.sin(k*2.3)*1.8+Math.sin(t+k)*.3,.07,lago.z+Math.cos(k*1.7)*2.6],undefined,[.7,.01,.09]),0,1);
+ for(const c of casas){
+  const P=(m,h,q,s,r)=>desenha(m,h,trs([c.x+q[0],q[1],c.z+q[2]],r,s),.035);
+  P(caixa,'#fff1d6',[0,1.2,0],[4,2.4,3]);P(cone,c.teto,[0,3.3,0],[3.1,1.8,2.6],[0,.7854,0]);P(caixa,'#7a4a21',[0,.75,1.52],[.9,1.5,.08]);
+  for(const s of[-1,1])P(caixa,'#8fd3ff',[s*1.25,1.35,1.52],[.7,.7,.07]);P(bola,'#ffd23f',[.25,.75,1.59],[.07,.07,.07]);
+  if(c.nome==='Centro de Cura'){P(caixa,'#e0364f',[0,2.08,1.54],[.62,.18,.06]);P(caixa,'#e0364f',[0,2.08,1.55],[.18,.62,.06])}
+ }
+ for(const[x,z,s]of arvores){desenha(tubo,'#7a4a2a',trs([x,.6*s,z],undefined,[.22*s,1.2*s,.22*s]));
+  desenha(bola,'#2f8f46',trs([x,1.75*s,z],undefined,[.95*s,.85*s,.95*s]),.035);desenha(bola,'#45a85a',trs([x+.15,2.4*s,z+.1],undefined,[.6*s,.58*s,.6*s]),.035)}
+ for(const[x,z,h]of tufos){const perto=Math.hypot(x-eu.x,z-eu.z)<.7;desenha(cone,(x*3+z*7|0)%2?'#2f9a4a':'#3fae55',trs([x,h*(perto?.25:.5),z],[0,0,Math.sin(t*2+x+z)*.1+(perto?.4:0)],[.22,h*(perto?.6:1),.22]))}
+ for(const[x,z,c]of flores)desenha(bola,c,trs([x,.1,z],undefined,[.11,.07,.11]),0,.5);
+}
+/* ---------- estado e controles ---------- */
+let modo='escolha',meu='chudar',eu={x:0,z:2,g:0,passo:0},seg={x:-1,z:3,g:0,passo:0},npc={x:3,z:-2},passos=0,caps=[],B=null,joy={x:0,y:0,id:null},cam=[0,5,9],alvo=[0,1,0],aviso=0;
+const topo=(txt,seg_=0)=>{$('topo').textContent=txt;aviso=seg_?t+seg_:0};
+const padrao=()=>`Vila Brisa · capturados: ${caps.length}`;
+for(const id of['chudar','asunfler','plomodov','piero']){const b=document.createElement('button');b.textContent=`${BICHOS[id].nome} · ${BICHOS[id].tipo}`;b.onclick=()=>{meu=id;topo(`${BICHOS[id].nome}, tipo ${BICHOS[id].tipo}`)};$('escolha').querySelector('div').append(b)}
+function mundo(){modo='mundo';B=null;$('escolha').hidden=true;$('acoes').hidden=true;$('v1').hidden=$('v2').hidden=true;$('joy').hidden=false;joy={x:0,y:0,id:null};$('pino').style.transform=''}
+$('ok').onclick=()=>{mundo();cam=[eu.x,6,eu.z+9];topo('Ande com o analógico até o mato alto',6)};
+function toque(e){const r=$('joy').getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/44,y=(e.clientY-r.top-r.height/2)/44;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}joy.x=x;joy.y=y;$('pino').style.transform=`translate(${x*38}px,${y*38}px)`}
+$('joy').onpointerdown=e=>{joy.id=e.pointerId;try{$('joy').setPointerCapture(e.pointerId)}catch(_){}toque(e)};
+$('joy').onpointermove=e=>{if(joy.id===e.pointerId)toque(e)};
+for(const n of['pointerup','pointercancel'])$('joy').addEventListener(n,()=>{joy={x:0,y:0,id:null};$('pino').style.transform=''});
+const teclas={};addEventListener('keydown',e=>teclas[e.key]=1);addEventListener('keyup',e=>delete teclas[e.key]);
+const solido=(x,z)=>Math.abs(x)>16.5||Math.abs(z)>13.6||casas.some(c=>Math.abs(x-c.x)<2.35&&Math.abs(z-c.z)<1.85)||arvores.some(a=>Math.hypot(x-a[0],z-a[1])<.55*a[2])||((x-lago.x)/(lago.rx+.3))**2+((z-lago.z)/(lago.rz+.3))**2<1;
+/* ---------- batalha ---------- */
+function batalha(){
+ const l=Object.keys(BICHOS).filter(i=>i!==meu),id=l[Math.random()*l.length|0];
+ modo='batalha';B={id,hp:100,meuHp:100,vez:true,esp:0,tiro:null,cap:null,flash:[0,0],x:eu.x,z:eu.z,fim:0};
+ $('joy').hidden=true;$('acoes').hidden=false;$('v1').hidden=$('v2').hidden=false;joy={x:0,y:0,id:null};topo(`Um ${BICHOS[id].nome} selvagem apareceu!`);barras();botoes();
+}
+function barras(){for(const[el,id,hp]of[['v1',meu,B.meuHp],['v2',B.id,B.hp]]){$(el).querySelector('b').textContent=`${BICHOS[id].nome} · ${BICHOS[id].tipo}`;const i=$(el).querySelector('i');i.style.width=Math.max(0,hp)+'%';i.style.background=hp>40?'#5bd66f':'#ff6b5c'}}
+function botoes(){for(const b of $('acoes').children)b.disabled=!B||!B.vez||!!B.fim||(b.dataset.a==='esp'&&B.esp>0)}
+const depois=(s,f)=>{const b=B;setTimeout(()=>{if(B===b&&b)f()},s*1000)};
+function fim(txt){B.fim=1;botoes();topo(txt);depois(2.2,()=>{mundo();passos=-4;topo(padrao())})}
+function golpe(deMim,especial){
+ B.tiro={deMim,especial,k:0,cor:BICHOS[deMim?meu:B.id].cor};
+ topo(`${BICHOS[deMim?meu:B.id].nome} usou ${especial?BICHOS[deMim?meu:B.id].golpe:'Ataque'}!`);
+}
+function acerta(s){
+ const dano=Math.round((s.especial?34:18)+rnd(-4,5));B.flash[s.deMim?1:0]=.35;
+ if(s.deMim){B.hp-=dano;barras();if(B.hp<=0){B.hp=0;return fim('Vitória!')}depois(.7,()=>golpe(false,Math.random()<.3))}
+ else{B.meuHp-=Math.round(dano*.7);barras();if(B.meuHp<=0)return fim('Seu Ponlon cansou. Vocês voltaram.');B.vez=true;if(B.esp>0)B.esp--;botoes();topo('Sua vez!')}
+}
+$('acoes').onclick=e=>{
+ const a=e.target.dataset.a;if(!a||!B||!B.vez||B.fim)return;B.vez=false;
+ if(a==='atq')golpe(true,false);else if(a==='esp'){B.esp=3;golpe(true,true)}
+ else if(a==='cap'){B.cap={k:0,ok:Math.random()<.25+(1-B.hp/100)*.7};topo('Quadrado mágico lançado!')}
+ else return fim('Você fugiu.');
+ botoes();
+};
+/* ---------- laço principal ---------- */
+function persp(fov,asp,n=.1,f=80){const k=1/Math.tan(fov/2);return[k/asp,0,0,0,0,k,0,0,0,0,(f+n)/(n-f),-1,0,0,2*f*n/(n-f),0]}
+function olha(o,a){const z=norm([o[0]-a[0],o[1]-a[1],o[2]-a[2]]),x=norm([z[2],0,-z[0]]),y=[z[1]*x[2]-z[2]*x[1],z[2]*x[0]-z[0]*x[2],z[0]*x[1]-z[1]*x[0]],p=v=>-(v[0]*o[0]+v[1]*o[1]+v[2]*o[2]);
+ return[x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,p(x),p(y),p(z),1]}
+let antes=0;
+function quadro(ms){
+ const dt=Math.min(.05,(ms-antes)/1000||.016);antes=ms;t+=dt;
+ const dpr=Math.min(2,devicePixelRatio||1),w=cv.clientWidth*dpr|0,h=cv.clientHeight*dpr|0;if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
+ gl.viewport(0,0,w,h);const ceu=cor('#9fd8ff');gl.clearColor(...ceu,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform3fv(loc.ceu,ceu);
+ if(aviso&&t>aviso){aviso=0;if(modo==='mundo')topo(padrao())}
+ let qc,qa;const retrato=w<h;
+ if(modo==='mundo'){
+  let dx=joy.x+(teclas.ArrowRight?1:0)-(teclas.ArrowLeft?1:0),dz=joy.y+(teclas.ArrowDown?1:0)-(teclas.ArrowUp?1:0);const d=Math.hypot(dx,dz);
+  if(d>.18){if(d>1){dx/=d;dz/=d}const v=4.4*dt,ax=eu.x,az=eu.z;if(!solido(eu.x+dx*v,eu.z))eu.x+=dx*v;if(!solido(eu.x,eu.z+dz*v))eu.z+=dz*v;eu.g=Math.atan2(dx,dz);eu.passo+=dt*11;
+   const andou=Math.hypot(eu.x-ax,eu.z-az);if(matos.some(m=>eu.x>m.a&&eu.x<m.c&&eu.z>m.b&&eu.z<m.d)){passos+=andou;if(passos>3&&Math.random()<andou*.22){passos=0;batalha()}}}else eu.passo=0;
+  const sx=eu.x-seg.x,sz=eu.z-seg.z,sd=Math.hypot(sx,sz);if(sd>1.5){seg.x+=sx/sd*(sd-1.5)*Math.min(1,dt*8);seg.z+=sz/sd*(sd-1.5)*Math.min(1,dt*8);seg.g=Math.atan2(sx,sz);seg.passo+=dt*11}else seg.passo=0;
+  qc=[eu.x,retrato?7.5:5.5,eu.z+(retrato?10:8)];qa=[eu.x,.8,eu.z-.5];
+ }else if(modo==='escolha'){qc=[0,3.4,retrato?15:11.5];qa=[0,retrato?.3:.6,6]}
+ else{const gira=Math.sin(t*.25)*.15,r=retrato?13:9,ang=(retrato?-.35:.15)+gira;qc=[B.x+Math.sin(ang)*r,retrato?7.5:4.2,B.z-.8+Math.cos(ang)*r];qa=[B.x,retrato?.5:.8,B.z-.8]}
+ const s=Math.min(1,dt*(modo==='batalha'?3:6));cam=cam.map((v,i)=>v+(qc[i]-v)*s);alvo=alvo.map((v,i)=>v+(qa[i]-v)*s);
+ gl.uniformMatrix4fv(loc.PV,false,mul(persp(.8,w/h),olha(cam,alvo)));
+ cenario();
+ if(modo==='escolha'){desenha(tubo,'#e3c98f',trs([0,.04,6],undefined,[1.7,.1,1.7]),.04);bicho(meu,0,.08,6,Math.sin(t*.7)*.9,1.5)}
+ else if(modo==='mundo'){pessoa(eu.x,eu.z,eu.g,eu.passo);pessoa(npc.x,npc.z,-.6,0,'#8b5cf6','#3fbf6a');bicho(meu,seg.x,0,seg.z,seg.g,.75,seg.passo);
+  desenha(cone,'#ffd23f',trs([npc.x,2.25+Math.sin(t*3)*.1,npc.z],[3.1416,0,0],[.18,.36,.18]),.03,1);
+  if(Math.hypot(eu.x-npc.x,eu.z-npc.z)<1.3&&!aviso)topo('Moradora: os Ponlons se escondem no mato alto!',3)}
+ else{
+  // lutadores frente a frente, em diagonal
+  const a=[B.x-2,B.z+1],b=[B.x+1.6,B.z-2.6],g=Math.atan2(b[0]-a[0],b[1]-a[1]);
+  let pa=0,pb=0,esc=1.35;const tr=B.tiro;
+  if(tr){tr.k+=dt*(tr.especial?1.3:2);const k=Math.min(1,tr.k),o=tr.deMim?a:b,d=tr.deMim?b:a,x=o[0]+(d[0]-o[0])*k,z=o[1]+(d[1]-o[1])*k,y=1+Math.sin(k*3.14)*.7,r=tr.especial?.42:.22;
+   desenha(bola,tr.cor,trs([x,y,z],undefined,[r,r,r]),.04,1);for(let n=1;n<(tr.especial?9:4);n++){const q=Math.max(0,k-n*.04);desenha(bola,n%2?'#ffffff':tr.cor,trs([o[0]+(d[0]-o[0])*q+Math.sin(n*9+t*20)*r*.6,1+Math.sin(q*3.14)*.7+Math.cos(n*7+t*16)*r*.6,o[1]+(d[1]-o[1])*q],undefined,[r*.4,r*.4,r*.4]),0,1,.8)}
+   if(k>=1){B.tiro=null;acerta(tr)}}
+  const c=B&&B.cap;let some=0;
+  if(c){c.k+=dt;const k=Math.min(1,c.k/.7),x=a[0]+(b[0]-a[0])*k,z=a[1]+(b[1]-a[1])*k,y=1+Math.sin(k*3.14)*1.6,lado=c.k>.9?1.2:.45,tremor=c.k>1.3&&c.k<2.6?Math.sin(c.k*22)*.25:0;some=c.k>.9;
+   const M=trs([x,y,z],[0,t*(c.k<1.3?5:.6),tremor],[1,1,1]);for(const s of[-1,1]){desenha(caixa,'#ffe66d',mul(M,trs([0,s*lado/2,0],undefined,[lado,.09,.09])),.02,1);desenha(caixa,'#ffe66d',mul(M,trs([s*lado/2,0,0],undefined,[.09,lado,.09])),.02,1)}
+   desenha(caixa,'#b388ff',M.map((v,i)=>i<12?v*lado*.7:v),0,1,.35);
+   if(c.k>2.8){B.cap=null;if(c.ok){caps.push(B.id);fim(`Capturou ${BICHOS[B.id].nome}!`)}else{topo(`${BICHOS[B.id].nome} escapou!`);depois(.8,()=>golpe(false,false))}}}
+  if(B){B.flash=B.flash.map(f=>Math.max(0,f-dt));
+   pessoa(a[0]-1.2,a[1]+1,g,0);
+   bicho(meu,a[0],0,a[1],g,esc,pa,B.flash[0]>0&&(t*20|0)%2);
+   if(!some&&!(B.fim&&(B.hp<=0||caps.at(-1)===B.id&&c)))bicho(B.id,b[0],0,b[1],g+3.1416,esc,pb,B.flash[1]>0&&(t*20|0)%2)}
+ }
+ requestAnimationFrame(quadro);
+}
+topo('Escolha seu inicial');requestAnimationFrame(quadro);
+</script>
