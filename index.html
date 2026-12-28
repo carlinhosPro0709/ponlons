@@ -25,8 +25,8 @@ button:disabled{opacity:.55;cursor:default}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .acoes button{padding:5px 4px;font-size:12.5px;line-height:1.1;min-height:36px;min-width:0;overflow:hidden}
 .muitos button{font-size:clamp(10px,2.9vw,11.5px);letter-spacing:-.2px;padding:5px 1px}
-.ctl:has(.muitos) .joy{width:clamp(96px,28vw,140px)}
-.ctl:has(.muitos) .joy::before{content:"▲\A\A▼"}
+.ctl:has(.luta) .joy{width:clamp(96px,28vw,140px)}
+.ctl:has(.luta) .joy::before{content:"▲\A\A▼"}
 @media(max-width:340px){.acoes.muitos button{font-size:9.5px;letter-spacing:-.4px}}
 .acoes button[data-t=perigo]{--cor:#c2414f;--sombra:#73202c}
 .acoes button[data-t=forte]{--cor:#c06a1c;--sombra:#6e3a0b}
@@ -2509,7 +2509,45 @@ const MEGAS={
  zi3_2:M('Mega parceiro Alado','Asas do Alvorecer','voador','area','#ffd0f0',28,asa('#fff0a0',-4,1.15),coroa('#ff9ac2',0,-30)),
  zquasar:M('Mega Quasar','Big Bang Sideral','dragao','area','#c98aff',40,[...asa('#ff8ad8',-14,1.2),...asa('#7ff0ff',12,.95),...espinhos('#ffd76a')],coroa('#ffffff',-28,-40)),
  zkrique:M('Mega Krique','Núcleo do Mundo','fogo','queima','#ff4a1a',-22,[...espinhos('#ff7a1a'),...juba('#7a2a1c')],[...chifres('#ffd23f',-34,-12,1.3),['M-10 -52C-24 -74 4 -72 -2 -60C8 -80 30 -62 14 -50Z','#ffc02e']])};
-for(const[id,m]of Object.entries(MEGAS)){const v=(id.startsWith('z')?GERACOES[2]:GERACOES[1]).S[id];if(id.startsWith('zi'))m.nome='Mega '+v[0];m.ger=id.startsWith('z')?2:1}
+/* ---------- mais 29 Mega Formas ---------- */
+const aletas=cor=>[['M-24 -6C-50 -22 -62 -4 -52 8C-62 16 -50 34 -24 20Z',cor],['M24 -6C50 -22 62 -4 52 8C62 16 50 34 24 20Z',cor],['M-8 -30C-6 -58 14 -60 20 -48C10 -46 8 -38 10 -28Z',cor]];
+const halo=cor=>[['M-30 -40a30 9 0 1 0 60 0a30 9 0 1 0 -60 0ZM-22 -40a22 5 0 1 0 44 0a22 5 0 1 0 -44 0Z',cor]];
+const gemas=cor=>[[-40,-2],[40,-2],[-30,26],[30,26]].map(([a,b])=>[`M${a} ${b-10}L${a+7} ${b}L${a} ${b+10}L${a-7} ${b}Z`,cor]);
+const caudas=cor=>[['M10 14C44 8 62 26 52 44C50 30 34 30 14 30Z',cor],['M-10 14C-44 8 -62 26 -52 44C-50 30 -34 30 -14 30Z',cor]];
+const efDe=tp=>({fogo:'queima',agua:'area',planta:'drena',raio:'paralisa',gelo:'congela',metal:'escudo',terra:'escudo',voador:'area',luz:'area',dragao:'area',veneno:'queima',psiquico:'paralisa',fantasma:'drena',sombrio:'drena',lutador:'escudo',inseto:'area',normal:'cura',veloz:'paralisa',fada:'cura'})[tp];
+function nova(id,golpe,tp,cor,matiz,tras,frente){MEGAS[id]=M('',golpe,tp,efDe(tp),cor,matiz,tras,frente)}
+// Geração 1
+nova('q_4_2','Vagalhão Feroz','agua','#3fb8ff',20,aletas('#1f7fc4'),[...coroa('#bff4ff',0,-30),...gemas('#7ff0ff')]);
+nova('q_8_7','Dilúvio Ancestral','agua','#5ad0f0',-24,[...aletas('#2f6fd1'),...caudas('#57c8e8')],halo('#dff8ff'));
+nova('q_16_2','Pinça do Abismo','agua','#ff7a5a',26,espinhos('#d9483a'),[...chifres('#ffd27a',0,-28,1.3),...peito('#35b8d8')]);
+nova('q_1_5','Fúria do Leviatã','dragao','#8a7aff',34,[...asa('#2f2a86',-4,.95),...caudas('#5a55d6')],chifres('#7ff0ff',0,-30,1.3));
+nova('q_10_2','Cometa Wyrm','dragao','#b08aff',-30,[...asa('#6a3aa8',2,1.15),...espinhos('#c98aff')],coroa('#ffd23f',0,-30));
+nova('q_10_5','Erupção Viva','fogo','#ff7a2a',-16,[...juba('#c4302a'),...caudas('#ff9a2a')],gemas('#ffd23f'));
+nova('q_2_7','Céu Partido','raio','#ffe94d',18,juba('#f2b400'),[...chifres('#fff7a0',0,-30,1.4),...gemas('#8fe9ff')]);
+nova('q_5_7','Era Glacial','gelo','#a8f0ff',-20,[...espinhos('#8fd8f0'),...asa('#e0fbff',8,.8)],coroa('#ffffff',0,-30));
+nova('q_6_5','Punho Colossal','lutador','#e8603a',22,[...espinhos('#7a2a1c')],[...peito('#ffcf3f'),...gemas('#ff5a4a')]);
+nova('q_11_5','Véu Espectral','fantasma','#b48aff',40,[...caudas('#4a3a70'),...asa('#6a5690',6,.85)],halo('#c8b0ff'));
+nova('q_0_7','Aurora Total','luz','#fff0a0',-12,asa('#fff6c8',-10,1.2),[...halo('#ffd23f'),...peito('#ffe66d')]);
+nova('q_4_5','Cardume de Aço','metal','#b8c8da',30,aletas('#7d8a9c'),[...chifres('#e8eef6',0,-28),...peito('#98a6b5')]);
+nova('q_13_7','Jato Celeste','voador','#9ac8ff',-28,[...asa('#4a6fd1',-8,1.2),...asa('#a8c8ff',12,.85)],coroa('#e8f0ff',0,-30));
+nova('q_9_9','Mente Infinita','psiquico','#ff7ab8',24,[...juba('#7a3a8a')],[...halo('#ffabd6'),...gemas('#f0609a')]);
+nova('q_18_5','Esporos Reais','veneno','#b96ae0',-26,[...juba('#4a7a2a'),...caudas('#9b4fc0')],coroa('#d9ff7a',0,-34));
+// Geração 2
+nova('zx0_2','Fossa Sem Fim','agua','#4ac8ff',26,[...aletas('#23589c'),...juba('#1b3a6a')],gemas('#7ff0ff'));
+nova('zx4_2','Maré do Trono','agua','#5ae0e0',-22,caudas('#1f9aa8'),[...coroa('#ffd23f',0,-32),...peito('#35b8d8')]);
+nova('zx28_2','Regente das Ondas','agua','#7ab8ff',32,[...asa('#3d7fd9',8,1),...aletas('#8fd8ff')],halo('#dff8ff'));
+nova('zx1_2','Placa Tectônica','terra','#d9a05a',-14,espinhos('#8a5a2a'),[...chifres('#f2d9a0',0,-30,1.4),...gemas('#b98a4a')]);
+nova('zx2_2','Sol Furioso','fogo','#ff8a1a',18,[...juba('#ff4a1a'),...asa('#c4302a',0,.9)],halo('#ffd23f'));
+nova('zx3_2','Monção Alada','voador','#b0d8ff',-30,[...asa('#e8f8ff',-12,1.25),...caudas('#8fb4f2')],gemas('#d0f0ff'));
+nova('zx5_2','Bosque Desperto','planta','#8ae06a',22,[...juba('#2f7a3a'),...caudas('#48a84c')],[...chifres('#c9a06a',0,-32,1.3),...gemas('#ff8ad8')]);
+nova('zx10_2','Olho da Tempestade','raio','#fff45a',-18,[...asa('#3a4ab0',-4,1.05),...espinhos('#f5cc18')],coroa('#8fe9ff',0,-30));
+nova('zx11_2','Constelação Wyrm','dragao','#a08aff',28,[...asa('#2a2a70',-14,1.2),...caudas('#7a5ad6')],[...chifres('#fff0a0',0,-30,1.3),...gemas('#c98aff')]);
+nova('zx12_2','Coroa de Geleira','gelo','#c0f4ff',16,espinhos('#a8e8ff'),[...coroa('#e8fbff',0,-32),...peito('#9fe3f5')]);
+nova('zx15_2','Meia-Noite Eterna','sombrio','#8a6ac0',-36,[...asa('#1b1630',4,1.1),...juba('#2a2244')],halo('#b08aff'));
+nova('zx16_2','Coro das Almas','fantasma','#c0a0ff',38,[...caudas('#5a4a8a'),...aletas('#7a68a8')],[...halo('#e0d0ff'),...gemas('#b48aff')]);
+nova('zx7_2','Bastião Titânico','metal','#c8d4e6',-10,espinhos('#6a7688'),[...coroa('#ffd23f',0,-30),...peito('#cfd8e6'),...gemas('#8793a3')]);
+nova('zx13_2','Bênção Celestial','fada','#ffb8e0',20,asa('#ffd8f0',-6,1.15),[...halo('#fff0a0'),...peito('#ff8ac8')]);
+for(const[id,m]of Object.entries(MEGAS)){const v=(id.startsWith('z')?GERACOES[2]:GERACOES[1]).S[id];if(!m.nome||id.startsWith('zi'))m.nome='Mega '+v[0];m.ger=id.startsWith('z')?2:1}
 function desenhaMega(c,id,px,py,r,f=1,branco){
  const m=MEGAS[id],s=r/40,R=r*1.12,pulso=1+Math.sin(t/8)*.04;
  const camada=l=>{c.save();c.translate(px,py);c.scale(f*s*1.12*pulso,s*1.12*pulso);c.lineJoin='round';c.lineWidth=2.4;c.strokeStyle='#1b1a2e';for(const[d,cor]of l){const p=pt(d);c.fillStyle=branco?'#fff':cor;c.fill(p);c.stroke(p)}c.restore()};
@@ -2566,7 +2604,10 @@ arena=function(){
 };
 /* ---------- Pedras Mega: uma escolha por insígnia ---------- */
 const daGeracao=()=>Object.keys(MEGAS).filter(id=>MEGAS[id].ger===GER);
-const pendentes=()=>Math.max(0,Math.min(daGeracao().length,nInsig())-daGeracao().filter(temPedra).length);
+// cada insígnia dá uma escolha; as outras pedras são vendidas na loja (o que foi comprado não gasta escolha)
+const escolhidas=()=>((J.escolhas??={})[GER]??=daGeracao().filter(temPedra).length);
+const pendentes=()=>Math.max(0,Math.min(nInsig()-escolhidas(),daGeracao().filter(id=>!temPedra(id)).length));
+const PRECO_PEDRA=1500;
 const nomePedra=id=>`Pedra Mega de ${S[id][0]}`;
 function pintaMegas(){$('janela').querySelectorAll('canvas[data-mega]').forEach(c=>desenhaMega(c.getContext('2d'),c.dataset.mega,60,70,22))}
 const cardMega=(id,extra)=>`<canvas data-mega="${id}" width="120" height="120"></canvas><b>${MEGAS[id].nome}</b><small>${MEGAS[id].golpe}</small>${extra}`;
@@ -2574,7 +2615,7 @@ function escolhePedra(){
  if(!pendentes())return msg('Nenhuma Pedra Mega para escolher agora.');
  abre(`<button id="v">Agora não</button><h2>Recompensa especial</h2><p>Escolha uma <b>Pedra da Mega Evolução</b> (${pendentes()} disponível${pendentes()>1?'is':''}). Ela não se gasta.</p><div class="g">${daGeracao().filter(id=>!temPedra(id)).map(id=>`<button class="card" data-pm="${id}">${cardMega(id,`<small>${nomePedra(id)}${J.time.some(m=>m.id===id)?' · está no seu time ✓':''}</small>`)}</button>`).join('')}</div>`);
  pintaMegas();$('v').onclick=fecha;
- $('janela').querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const id=b.dataset.pm;if(!pendentes()||temPedra(id))return;(J.mega??={})[id]=1;salva();tom(784,.2);tom(1175,.3,'triangle',.12);
+ $('janela').querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{const id=b.dataset.pm;if(!pendentes()||temPedra(id))return;J.escolhas[GER]=escolhidas()+1;(J.mega??={})[id]=1;salva();tom(784,.2);tom(1175,.3,'triangle',.12);
   if(pendentes())escolhePedra();else fecha();msg(`${nomePedra(id)} foi para o inventário!`)});
 }
 const quadroM=quadro;
@@ -2587,6 +2628,14 @@ inventario=function(){
  inventarioM();const minhas=daGeracao().filter(temPedra);
  $('janela').insertAdjacentHTML('beforeend',`<h3>Pulseira de Mega Evolução</h3><p>${J.pulseira?'⌚ Pulseira de Mega Evolução (permanente) ✓':'Ainda não conquistada: vença o Guardião dos Cristais no Santuário, ao sul das grutas de pedra.'}</p><h3>Pedras da Mega Evolução</h3><p>${minhas.map(id=>'✦ '+nomePedra(id)).join('<br>')||'Nenhuma. Vença líderes de ginásio.'}</p>${pendentes()?`<button id="ep">Escolher Pedra Mega (${pendentes()})</button>`:''}`);
  if($('ep'))$('ep').onclick=escolhePedra;
+};
+const lojaM=loja;
+loja=function(){
+ lojaM();const faltam=daGeracao().filter(id=>!temPedra(id));
+ $('janela').insertAdjacentHTML('beforeend',`<h3>Pedras da Mega Evolução (${PRECO_PEDRA} cada)</h3><div class="g">${faltam.map(id=>`<button class="card" data-cp="${id}">${cardMega(id,`<small>${nomePedra(id)}${J.time.some(m=>m.id===id)?' · está no seu time ✓':''}</small>`)}</button>`).join('')||'<p>Você tem todas.</p>'}</div>`);
+ pintaMegas();
+ $('janela').querySelectorAll('[data-cp]').forEach(b=>b.onclick=()=>{const id=b.dataset.cp;if(temPedra(id))return;if(J.moedas<PRECO_PEDRA)return msg('Moedas insuficientes. Vença batalhas para ganhar mais.');
+  escolhidas();J.moedas-=PRECO_PEDRA;(J.mega??={})[id]=1;salva();const r=$('janela').scrollTop;loja();$('janela').scrollTop=r;msg(`${nomePedra(id)} comprada!`)});
 };
 /* ---------- identificação na Ponlondex ---------- */
 function telaMegas(voltar=menu){
@@ -2965,7 +3014,101 @@ const fechaV=fecha;fecha=function(){dono_=null;fechaV();marcaAberto()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&J&&!$('janela').hidden&&dono_)fecha()});
 /* cores e tamanho dos botões de ação */
 const TOM={'Ataque':'perigo','Habilidade':'forte','Especial ★':'forte','Mega ✦':'forte','Capturar':'bom','Poção':'bom','Fugir':'perigo'};
-new MutationObserver(()=>{const c=$('acoes'),n=c.children.length;c.classList.toggle('muitos',n>6);for(const b of c.children){const k=TOM[b.textContent]||(b.textContent.startsWith('Hab. ')?'forte':'');if(k)b.dataset.t=k}marcaAberto()}).observe($('acoes'),{childList:true});
+new MutationObserver(()=>{const c=$('acoes'),n=c.children.length;c.classList.toggle('muitos',n>4);c.classList.toggle('luta',!!B);for(const b of c.children){const k=TOM[b.textContent]||(b.textContent.startsWith('Hab. ')?'forte':'');if(k)b.dataset.t=k}marcaAberto()}).observe($('acoes'),{childList:true});
+/* ===== PESCA: vara para fisgar Ponlons aquáticos sem entrar na água ===== */
+let pesca=null,fisgado=null,temAgua=false;
+const ALCANCE=3; // quadrados de distância até a água
+function aguaPerto(){
+ if(!J||modo!=='mundo'||B||dentro||voando||nadando)return null;
+ const ci=Math.floor(wp.x/C),cj=Math.floor((wp.y+8)/C);let melhor=null,d=99;
+ for(let j=cj-ALCANCE;j<=cj+ALCANCE;j++)for(let i=ci-ALCANCE;i<=ci+ALCANCE;i++){const q=Math.hypot(i-ci,j-cj);if(mapa[j]?.[i]==='W'&&q<d&&q<=ALCANCE){d=q;melhor={i,j}}}
+ return melhor;
+}
+const fixos=()=>new Set([...Object.keys(LENDAS),'chudar','asunfler','plomodov','piero','chudar2','asunfler2','plomodov2','piero2','guardiao',...EVENTOS.flatMap(e=>[idEv(e,1),idEv(e,2)])]);
+// o que pode morder o anzol: aquáticos desta geração, menos os únicos (lendas, iniciais, festa)
+function peixes(){
+ const fora=fixos(),base=Object.keys(S).filter(id=>(S[id][1]==='agua'||S[id][2]==='agua')&&!fora.has(id)&&!isJ(id)&&!DEF2[id]?.unico&&RARIDADE[id]!=='m'&&!id.startsWith('zi'));
+ const nv=J.time[J.at].nv,certos=base.filter(id=>estagioOk(id,Math.max(nv,12)));return certos.length?certos:base;
+}
+function pescar(){
+ if(pesca){
+  if(pesca.fase!=='puxa'){pesca=null;botoes();return msg('Você puxou cedo demais. Espere o ❗ aparecer.')}
+  pesca=null;fisgado=sorteiaRar(peixes(),false);hx=0;dy_=0;batalha();
+  if(B){msg(`Você pescou um ${S[B.ini.id][0]}! Enfraqueça e capture.`)}fisgado=null;return;
+ }
+ const a=aguaPerto();if(!a)return msg('Chegue mais perto da água para pescar.');
+ hx=0;dy_=0;olha=(a.i+.5)*C<wp.x?-1:1;
+ pesca={...a,fase:'espera',ini:t,fim:t+110+rnd(170)};botoes();msg('🎣 Linha na água... espere o ❗ e toque em Puxar.');tom(440,.08);
+}
+const selvagemPc=selvagem;
+selvagem=function(){if(fisgado){const id=fisgado;fisgado=null;proximo=null;return id}return selvagemPc()};
+const botoesPc=botoes;
+botoes=function(){
+ botoesPc();if(dialogo||modo==='batalha'||!J)return;
+ if(!pesca&&!(temAgua=!!aguaPerto()))return;
+ const b=document.createElement('button');b.textContent=pesca?'Puxar! 🎣':'Pescar 🎣';b.dataset.t=pesca?'forte':'bom';
+ b.onpointerdown=e=>{e.preventDefault();pescar()};b.onkeydown=e=>{if(e.key==='Enter')pescar()};$('acoes').prepend(b);
+};
+const quadroPc=quadro;
+quadro=function(){
+ quadroPc();
+ if(pesca){
+  if(hx||dy_||dialogo||modo!=='mundo'||dentro||voando||nadando){pesca=null;if(modo==='mundo'){botoes();msg('Você recolheu a linha.')}return}
+  if(pesca.fase==='espera'&&t>=pesca.fim){pesca.fase='puxa';pesca.fim=t+100;msg('❗ Fisgou! Toque em Puxar!');tom(880,.1);tom(1175,.15,'triangle',.08);navigator.vibrate?.(120)}
+  else if(pesca.fase==='puxa'&&t>pesca.fim){pesca=null;botoes();return msg('O Ponlon escapou. Jogue a linha de novo.')}
+  // desenho no visual 2D
+  const cx=lim(wp.x-180,0,W*C-360),cy=lim(wp.y-200,0,H*C-400),px=wp.x-cx,py=wp.y-cy,puxa=pesca.fase==='puxa';
+  const bx=(pesca.i+.5)*C-cx,by=(pesca.j+.5)*C-cy+Math.sin(t/(puxa?2:12))*(puxa?4:2),f=olha<0?-1:1,qx=px+f*24,qy=py-30+(puxa?8:0);
+  x.strokeStyle='#8a5a2a';x.lineWidth=3;x.beginPath();x.moveTo(px+f*7,py-6);x.lineTo(qx,qy);x.stroke();
+  x.strokeStyle='#fff';x.lineWidth=1;x.beginPath();x.moveTo(qx,qy);x.quadraticCurveTo((qx+bx)/2,(qy+by)/2+10,bx,by);x.stroke();
+  x.fillStyle='#e0364f';x.beginPath();x.arc(bx,by,5,3.14,0);x.fill();x.fillStyle='#fff';x.beginPath();x.arc(bx,by,5,0,3.14);x.fill();
+  if(puxa){x.fillStyle='#ffcf3f';x.font='bold 22px system-ui';x.fillText('❗',bx-9,by-14)}
+ }else if(t%12===0&&modo==='mundo'&&!!aguaPerto()!==temAgua)botoes(); // o botão aparece na beira da água
+};
+const inventarioPc=inventario;
+inventario=function(){inventarioPc();$('janela').insertAdjacentHTML('beforeend','<h3>Vara de pesca</h3><p>🎣 Chegue perto da água e toque em <b>Pescar</b>. Quando aparecer o ❗, toque em <b>Puxar</b>.</p>')};
+/* ===== SALVAR: guarda também o lugar onde você parou ===== */
+let lugarPronto=false; // só grava o lugar depois de devolver o jogador para onde estava
+function guardaLugar(){
+ J.pos={x:Math.round(wp.x),y:Math.round(wp.y),casa:dentro?casas.indexOf(dentro):-1,voo:!!voando,nado:!!nadando};
+}
+const salvaSv=salva;
+salva=()=>{if(J&&!NET&&lugarPronto)guardaLugar();salvaSv()};
+function voltaAoLugar(){
+ const p=J?.pos;lugarPronto=true;
+ if(!p||NET||!Number.isFinite(p.x)||!Number.isFinite(p.y))return;
+ if(p.casa>=0){const c=casas[p.casa];if(!c)return;dentro=c;wp={x:lim(p.x,45,315),y:lim(p.y,150,368)};perto=true;botoes();return}
+ const x_=lim(p.x,C,(W-1)*C),y_=lim(p.y,C,(H-1)*C-20),k=mapa[Math.floor((y_+8)/C)]?.[Math.floor(x_/C)];
+ if(p.voo&&voador()){voando=true;destino=null}
+ else if(p.nado&&nadador()&&mapa[Math.floor(y_/C)]?.[Math.floor(x_/C)]==='W')nadando=true;
+ else if(!k||solido(x_,y_+8)||k==='D')return;
+ wp={x:x_,y:y_};
+ npcPerto=npcs.find(n=>Math.hypot(n.i*C+15-x_,n.j*C+15-y_)<30)||null;trPerto=trein.find(n=>Math.hypot(n.i*C+15-x_,n.j*C+15-y_)<30)||null;
+ botoes();
+}
+function salvarAgora(){
+ if(!J)return;
+ if(NET){salva();return msg('Jogo online: o progresso é guardado no servidor. ✓')}
+ let ok=false;try{lugarPronto=true;salva();ok=JSON.parse(localStorage.getItem(chaveSave()))?.pos?.x===Math.round(wp.x)}catch(e){}
+ if(ok){tom(660,.1);tom(990,.14,'triangle',.08);msg('✅ Jogo salvo! Quando voltar, você continua daqui.')}
+ else msg('⚠ Não consegui salvar neste aparelho. Verifique se o navegador não está em modo anônimo.');
+}
+// entrar no jogo, trocar de geração ou sair do servidor devolve ao lugar salvo
+const iniciarSv=iniciar;iniciar=function(){lugarPronto=false;iniciarSv();voltaAoLugar()};
+const comecaSv=comecaGeracao;comecaGeracao=function(n){lugarPronto=false;comecaSv(n);voltaAoLugar()};
+const deixaSv=deixa;deixa=function(){const estava=!!NET;if(estava)lugarPronto=false;deixaSv();if(estava)voltaAoLugar()};
+// salvamento automático: ao fechar ou minimizar o jogo e a cada poucos segundos
+const guardaSozinho=()=>{if(J&&!NET&&lugarPronto&&modo!=='batalha')salva()};
+addEventListener('pagehide',()=>{if(J&&!NET&&lugarPronto)salva()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&J&&!NET&&lugarPronto)salva()});
+setInterval(guardaSozinho,5000);
+const botoesSv=botoes;
+botoes=function(){
+ botoesSv();if(dialogo||modo==='batalha'||!J)return;
+ const b=document.createElement('button');b.textContent='Salvar 💾';b.onpointerdown=e=>{e.preventDefault();salvarAgora()};b.onkeydown=e=>{if(e.key==='Enter')salvarAgora()};$('acoes').append(b);
+};
+const menuSv=menu;
+menu=function(){menuSv();if(!J)return;const g=$('janela').querySelector('.g'),b=document.createElement('button');b.textContent='💾 Salvar jogo';b.onclick=()=>{fecha();salvarAgora()};g.insertBefore(b,g.children[0])};
 /* ===== VISUAL 3D: o jogo continua o mesmo; só o desenho muda (o 2D continua no menu) ===== */
 (()=>{
 const tela3=document.createElement('canvas'),gl=tela3.getContext('webgl',{antialias:true});
@@ -3121,6 +3264,7 @@ function folha(id,frente,mega){ // o desenho do Ponlon, repintado enquanto ele p
  return{k,tex,c:texturas.get(k).c};
 }
 function criatura(id,px,py,pz,giro,esc,{passo=0,flash=false,frente=1,mega=false,pose:pp,dir=1,volta}={}){
+ if(!S[id])return; // sobra de um quadro antigo, ao trocar de geração
  const p=pp||ocio(faseDe(id)),anda_=passo?Math.abs(Math.sin(passo))*.12:0,pulo=p.dy/40+anda_;
  const x_=px+dir*p.dx/40,y_=py+pulo*Math.min(1.3,esc),rz=-dir*p.rot+(passo?Math.sin(passo)*.07:0);
  sombra(x_,pz,.55*esc*Math.max(.55,1-pulo*.35),.04);
@@ -3265,6 +3409,7 @@ function mundo3(){
  if(voando&&voz){const y=ar+Math.sin(t/11)*.2,curva=Math.atan2(Math.sin(giroEu-giroAntes),Math.cos(giroEu-giroAntes));inclinaVoo=suave(inclinaVoo,lim(-curva*5,-.45,.45),.1);giroAntes=giroEu;sombra(px,pz,.9);ave(voz.id,px,y+.5,pz,giroEu,1.2,inclinaVoo,r,camisa)}
  else if(nadando){const id=voz?.id||meu,y=-.05+Math.sin(t/12)*.08;criatura(id,px,y,pz,giroEu,1.3,{frente:olha_(),passo:t/8});gente(px,y+.75,pz-.3,giroEu,0,camisa,r);desenha(tubo,'#8fd3ff',trs([px,-.06,pz],undefined,[1.1+(t%40)/60,.02,1.1+(t%40)/60]),0,1,.35)}
  else{sombra(px,pz,.42);gente(px,0,pz,giroEu,passo,camisa,r)}
+ if(pesca)vara3(px,pz);
  // altares das lendas, festa e Guardião
  const marcos=[];
  for(const[id,a]of Object.entries(ALTARES)){if(LENDAS[id].ger!==GER||temLenda(id))continue;const e=estadoAlt(id);
@@ -3282,6 +3427,7 @@ function mundo3(){
  for(const c of casas)if(c.t!=='casa'&&c.t!=='sino'&&Math.hypot(c.di-wp.x/C,c.dj-wp.y/C)<7)texto((c.di+.5)*U,2.55,(c.dj+1)*U,TC[c.t][4]);
  for(const m of marcos)if(m.p)texto((m.i+.5)*U,.9+Math.sin(t/10)*.12,(m.j+.5)*U,m.s,'#fff','22px system-ui');
  if(temG)texto(gx,4.3,gz,J.pulseira?'Guardião (revanche)':'Guardião dos Cristais');
+ if(pesca?.fase==='puxa'&&boia3)texto(boia3[0],1.1+Math.abs(Math.sin(t/6))*.25,boia3[2],'❗','#ffcf3f','bold 26px system-ui');
  hudMundo();
 }
 const olha_=()=>olha<0?-1:1;
@@ -3293,6 +3439,19 @@ function hudMundo(){
  if(!voando&&!nadando){if(!dialogo){desenhaMini();desenhaBarra()}}
  if(dialogo)caixa();
 }
+// vara, linha e boia da pescaria
+function cano(a,b,esp,c){const d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],L=Math.hypot(...d)||1;desenha(tubo,c,trs([a[0]+d[0]/2,a[1]+d[1]/2,a[2]+d[2]/2],[Math.acos(d[1]/L),Math.atan2(d[0],d[2]),0],[esp,L,esp]),0,1)}
+function vara3(px,pz){
+ const bx=(pesca.i+.5)*U,bz=(pesca.j+.5)*U,d=Math.hypot(bx-px,bz-pz)||1,ux=(bx-px)/d,uz=(bz-pz)/d,puxa=pesca.fase==='puxa',k=Math.min(1,(t-pesca.ini)/22);
+ giroEu=Math.atan2(ux,uz);
+ const mao=[px+ux*.4,.85,pz+uz*.4],ponta=[px+ux*1.5,puxa?1.55+Math.sin(t/2)*.12:2.05,pz+uz*1.5];
+ const boia=[ponta[0]+(bx-ponta[0])*k,puxa?-.12+Math.sin(t/2)*.08:k<1?ponta[1]*(1-k)+Math.sin(k*3.14)*1.2:.03+Math.sin(t/12)*.04,ponta[2]+(bz-ponta[2])*k];
+ cano(mao,ponta,.045,'#8a5a2a');cano(ponta,boia,.012,'#f4f4fa');
+ desenha(bola,'#e0364f',trs([boia[0],boia[1]+.09,boia[2]],undefined,[.16,.13,.16]),.025);desenha(bola,'#ffffff',trs([boia[0],boia[1]-.02,boia[2]],undefined,[.16,.1,.16]),.025);
+ if(k>=1){const r=.3+(t%40)/(puxa?30:70);desenha(tubo,'#dff4ff',trs([boia[0],-.08,boia[2]],undefined,[r,.02,r]),0,1,.3)}
+ boia3=boia;
+}
+let boia3=null;
 /* ---------- dentro das casas: o chão é o próprio desenho da sala ---------- */
 function sala3(){
  const c=dentro,q=(sx,sy)=>[(sx-180)/40,(sy-250)/40],[,,piso,parede]=TC[c.t];
