@@ -1,5 +1,5 @@
 <!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}[hidden]{display:none!important}</style></head><body><title>Ponlons</title>
-<meta name="claude:search" content="Ponlons é um jogo original de capturar monstros para celular. Você escolhe um inicial, explora vilas vistas de cima, entra em casas, desafia o ginásio, luta em batalhas animadas em tempo real, captura com quadrados mágicos e evolui com joias.">
+<meta name="claude:search" content="Ponlons é um jogo original de capturar monstros para celular. Você escolhe um inicial, explora vilas vistas de cima, entra em casas, desafia o ginásio, luta em batalhas animadas em tempo real, captura com Quabolls e evolui com joias.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
 /* layout: tela do jogo em cima, controles embaixo */
@@ -279,7 +279,7 @@ function conversa(n){
  if(!m){fala(n.nome,['Olá, treinador!',n.pede,`Recompensa: ${n.moedas} moedas${n.joia?' e uma joia de Fogo':''}.`],()=>{J.missoes[n.id]={base:n.desde??n.val(),ok:false};salva();msg('Nova missão aceita! Veja em Missões.')});return}
  if(m.ok){fala(n.nome,['Obrigado pela ajuda! Boa jornada.']);return}
  const feito=n.val()-m.base;
- if(feito>=n.meta){m.ok=true;J.moedas+=n.moedas;J.quads.ouro++;if(n.joia)J.ping[n.joia]=(J.ping[n.joia]||0)+1;salva();fala(n.nome,['Você conseguiu!',`Aqui estão ${n.moedas} moedas${n.joia?', a joia de Fogo':''} e 1 quadrado Ouro.`])}
+ if(feito>=n.meta){m.ok=true;J.moedas+=n.moedas;J.quads.ouro++;if(n.joia)J.ping[n.joia]=(J.ping[n.joia]||0)+1;salva();fala(n.nome,['Você conseguiu!',`Aqui estão ${n.moedas} moedas${n.joia?', a joia de Fogo':''} e 1 Master Quaboll.`])}
  else fala(n.nome,[n.pede,`Seu progresso: ${Math.max(0,feito)} de ${n.meta}.`]);
 }
 function missoes(){
@@ -288,7 +288,7 @@ function missoes(){
 }
 function premio(id,px,py){
  J.baus.push(id);const p=escolhe(Object.keys(evo));J.moedas+=50;J.quad+=3;const extraQ=Math.random()<.3?'prata':null;if(extraQ)J.quads.prata++;J.pocoes++;
- if(Math.random()<.5){J.ping[p]=(J.ping[p]||0)+1;msg(`Baú: 50 moedas, 3 quadrados, 1 poção e uma joia de ${T[p][0]}!`)}else msg(`Baú: 50 moedas, 3 quadrados e 1 poção${extraQ?', mais 1 quadrado Prata':''}!`);
+ if(Math.random()<.5){J.ping[p]=(J.ping[p]||0)+1;msg(`Baú: 50 moedas, 3 Quaboll, 1 poção e uma joia de ${T[p][0]}!`)}else msg(`Baú: 50 moedas, 3 Quaboll e 1 poção${extraQ?', mais 1 Ultra Quaboll':''}!`);
  burst(px,py,'#ffcf3f',24);salva();
 }
 function anda(){
@@ -357,7 +357,7 @@ function interior(){
  if(wp.y>=370&&Math.abs(wp.x-180)<32){wp={x:c.di*C+15,y:(c.dj+1)*C+12};dentro=null;msg('Você saiu.')}
 }
 function loja(){
- abre(`<button id="v">Voltar</button><h2>Loja</h2><p>Moedas: <b>${J.moedas}</b></p><div class="g">${Object.keys(QD).map(k=>`<button data-q="${k}">${QD[k][3]} quadrados ${QD[k][0]} (${QD[k][2]}) · tem ${qtd(k)}</button>`).join('')}<button id="po">1 poção (50) · tem ${J.pocoes}</button></div><h3>Joias de todos os tipos (120 cada)</h3><div class="g">${Object.keys(evo).map(p=>`<button data-j="${p}" style="border-color:${T[p][1]}">◆ ${T[p][0]} (${J.ping[p]||0})</button>`).join('')}</div>`);
+ abre(`<button id="v">Voltar</button><h2>Loja</h2><p>Moedas: <b>${J.moedas}</b></p><div class="g">${Object.keys(QD).map(k=>`<button data-q="${k}">1 ${QD[k][0]} (${QD[k][2]}${k==='ouro'?' · captura garantida':''}) · tem ${qtd(k)}</button>`).join('')}<button id="po">1 poção (50) · tem ${J.pocoes}</button></div><h3>Joias de todos os tipos (120 cada)</h3><div class="g">${Object.keys(evo).map(p=>`<button data-j="${p}" style="border-color:${T[p][1]}">◆ ${T[p][0]} (${J.ping[p]||0})</button>`).join('')}</div>`);
  const compra=(v,f)=>{if(J.moedas<v){msg('Moedas insuficientes. Vença batalhas para ganhar mais.');return}J.moedas-=v;f();salva();const r=$('janela').scrollTop;loja();$('janela').scrollTop=r;msg('Compra feita!')};
  $('v').onclick=fecha;$('po').onclick=()=>compra(50,()=>J.pocoes++);
  $('janela').querySelectorAll('[data-q]').forEach(b=>b.onclick=()=>{const k=b.dataset.q;compra(QD[k][2],()=>soma(k,QD[k][3]))});
@@ -371,7 +371,7 @@ function desafioFogo(){
  abre(`<h2>Treinadora Brasa</h2><p>3 Ponlons de Fogo (níveis 11, 13 e 15). Fogo é fraco contra Água e Terra.</p><p>${J.fogo?'Revanche por moedas.':'Prêmio: Insígnia do Fogo e 700 moedas.'}</p><div class="g"><button id="v">Agora não</button><button id="s">Desafiar</button></div>`);
  $('v').onclick=fecha;$('s').onclick=()=>{fecha();batalha([novo('s_fogo',11),novo('n_vulcanito',13),novo('m_19',15)],'fogo')};
 }
-const QD={comum:['Comum',1,40,5],prata:['Prata',1.4,90,3],ouro:['Ouro',2,150,2]};
+const QD={comum:['Quaboll',1,300,1],prata:['Ultra Quaboll',1.4,300,1],ouro:['Master Quaboll',2,1000,1]};
 const qtd=k=>k==='comum'?J.quad:J.quads[k];
 const soma=(k,n)=>{if(k==='comum')J.quad+=n;else J.quads[k]+=n};
 const hab={agua:'Maré Cortante',fogo:'Sopro de Brasa',raio:'Faísca Dupla',planta:'Chicote Verde',normal:'Abraço Forte',metal:'Pancada de Aço',veloz:'Rasante',lutador:'Soco Giratório',gelo:'Sopro Gelado',veneno:'Névoa Roxa',voador:'Ventania',terra:'Tremor',dragao:'Rugido Antigo',psiquico:'Onda Mental',fantasma:'Susto Sombrio',fada:'Pó Encantado',sombrio:'Garra da Noite',inseto:'Enxame',luz:'Clarão'};
@@ -402,7 +402,7 @@ function detalhe(id){
 function usaPocao(m){if(!J.pocoes||m.hp>=maxhp(m))return false;J.pocoes--;m.hp=Math.min(maxhp(m),m.hp+60);salva();return true}
 function inventario(){
  abre(`<button id="v">Voltar</button><h2>Inventário</h2><p>Moedas: <b>${J.moedas}</b></p>
- <h3>Quadrados mágicos</h3>${Object.keys(QD).map(k=>`<p>${QD[k][0]}: <b>${qtd(k)}</b></p>`).join('')}
+ <h3>Quabolls</h3>${Object.keys(QD).map(k=>`<p>${QD[k][0]}: <b>${qtd(k)}</b></p>`).join('')}
  <h3>Poções: ${J.pocoes}</h3><button id="po">Usar no Ponlon em campo</button>
  <h3>Joias</h3><p>${Object.keys(J.ping).filter(k=>J.ping[k]>0).map(k=>`${T[k][0]} ×${J.ping[k]}`).join(', ')||'Nenhuma'}</p>
  <h3>Insígnias</h3><p>${[J.insignia&&'Terra',J.fogo&&'Fogo'].filter(Boolean).join(', ')||'Nenhuma'}</p>`);
@@ -528,9 +528,9 @@ function lanca(){
  if(!B||B.cap||B.fim||B.entra)return;
  if(B.fila){msg('Não dá para capturar Ponlons de um treinador!');return}
  if(J.turnos&&B.turno!=='eu')return;
- if(qtd(B.q)<1){msg('Sem quadrados deste tipo! Troque de tipo, compre na loja ou abra baús.');return}
+ if(qtd(B.q)<1){msg('Você não tem essa Quaboll! Troque de tipo, compre na loja ou abra baús.');return}
  soma(B.q,-1);salva();const q=1-B.ini.hp/maxhp(B.ini);
- B.cap={f:0,ok:Math.random()<Math.min(.97,(.2+q*.65)*QD[B.q][1]),sx:B.px,sy:B.py};B.tiros=[];msg('Quadrado mágico lançado!');
+ B.cap={f:0,ok:B.q==='ouro'||Math.random()<Math.min(.97,(.2+q*.65)*QD[B.q][1]),sx:B.px,sy:B.py};B.tiros=[];msg(`${QD[B.q][0]} lançada!`);
 }
 function troca(auto){
  if(!B||B.cap||B.fim)return;
@@ -615,7 +615,7 @@ function arena(){
  eu(B.px,B.py-15,hx);
  if(m.hp>0)desenhaMeu(m,B.flashA>0&&B.flashA--%2);
  barra(202,8,ini);barra(8,8,m);
- x.fillStyle='#fff';x.font='bold 13px system-ui';x.fillStyle='rgba(29,33,64,.85)';x.fillRect(232,48,120,18);x.fillStyle='#fff';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)}`,240,61);
+ x.fillStyle='#fff';x.font='bold 13px system-ui';x.fillStyle='rgba(29,33,64,.85)';x.fillRect(212,48,140,18);x.fillStyle='#fff';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)}`,218,61);
  estados();
  x.restore();
  if(!B.fim){
@@ -655,7 +655,7 @@ function reiniciar(){
 }
 function botoes(){
  const fugir=['Fugir',()=>{if(B&&!B.cap&&!B.fim)acaba('Você fugiu.',30)}];
- const a=dialogo?[['Continuar ▶',avanca]]:modo==='batalha'?[['Ataque',()=>ataca(0)],['Habilidade',()=>ataca(1)],['Especial ★',assinatura],['Capturar',lanca],['Quadrado ⟳',()=>{if(!B||B.cap)return;const k=Object.keys(QD);B.q=k[(k.indexOf(B.q)+1)%3];msg(`Quadrado ${QD[B.q][0]}: ${qtd(B.q)}`)}],['Poção',pocaoBatalha],['Trocar',()=>troca()],...(J.turnos?[['Defender',defende]]:[]),fugir]:[...(J&&voador()?[[voando?'Pousar':'Montar',montar]]:[]),['Meu time',()=>alterna('Meu time',time)],['Menu',()=>alterna('Menu',menu)]];
+ const a=dialogo?[['Continuar ▶',avanca]]:modo==='batalha'?[['Ataque',()=>ataca(0)],['Habilidade',()=>ataca(1)],['Especial ★',assinatura],['Capturar',lanca],['Quaboll ⟳',()=>{if(!B||B.cap)return;const k=Object.keys(QD);B.q=k[(k.indexOf(B.q)+1)%3];msg(`${QD[B.q][0]}: ${qtd(B.q)}${B.q==='ouro'?' · captura garantida':''}`)}],['Poção',pocaoBatalha],['Trocar',()=>troca()],...(J.turnos?[['Defender',defende]]:[]),fugir]:[...(J&&voador()?[[voando?'Pousar':'Montar',montar]]:[]),['Meu time',()=>alterna('Meu time',time)],['Menu',()=>alterna('Menu',menu)]];
  $('acoes').replaceChildren(...a.map(([n,f])=>{const b=document.createElement('button');b.textContent=n;b.onpointerdown=e=>{e.preventDefault();f()};b.onkeydown=e=>{if(e.key==='Enter')f()};return b}));
 }
 function aperta(dx,dy){
@@ -963,7 +963,7 @@ const SEGREDOS=[[70,18],[96,4],[24,47],[76,47]];
 SEGREDOS.forEach(([i,j],n)=>{pinta(i-2,j-2,5,5,'T');pinta(i-1,j-1,3,3,'.');mapa[j+2][i]='F';mapa[j+3][i]='.';baus.push({i,j,id:'s'+n,segredo:true})});
 [[58,3],[100,8],[75,20],[101,14],[57,37],[100,37],[31,57],[65,57],[101,46],[44,43]].forEach(([i,j],n)=>{mapa[j][i]='.';baus.push({i,j,id:'x'+n})});
 const premioBase=premio;
-premio=function(id,px,py){premioBase(id,px,py);if(id[0]==='s'){J.quads.ouro+=2;const q=`q_${[18,19,15,7][+id[1]]}_8`;J.time.push(novo(q,15));J.vistos[q]=1;salva();msg(`Área secreta! 2 quadrados Ouro e um ${S[q][0]} raro entrou no time.`)}};
+premio=function(id,px,py){premioBase(id,px,py);if(id[0]==='s'){J.quads.ouro+=2;const q=`q_${[18,19,15,7][+id[1]]}_8`;J.time.push(novo(q,15));J.vistos[q]=1;salva();msg(`Área secreta! 2 Master Quaboll e um ${S[q][0]} raro entrou no time.`)}};
 /* desenho das regiões */
 const mapaBase=desenhaMapa;
 desenhaMapa=function(cx,cy){
@@ -1108,7 +1108,7 @@ function premiaGinasio(tipo){
  const g=GIN[tipo];J.ins??={};
  if(J.ins[tipo]){J.moedas+=150;return' Revanche: +150 moedas.'}
  J.ins[tipo]=1;J.moedas+=900;J.quads.ouro+=3;J.time.push(novo(g.premio,g.time[0][1]));J.vistos[g.premio]=1;
- return` Insígnia de ${g.nome}! +900 moedas, 3 quadrados Ouro e um ${S[g.premio][0]}.`;
+ return` Insígnia de ${g.nome}! +900 moedas, 3 Master Quaboll e um ${S[g.premio][0]}.`;
 }
 function insignias(){
  J.ins??={};const l=[['Terra',J.insignia],['Fogo',J.fogo],...Object.entries(GIN).map(([k,g])=>[g.nome,J.ins[k]])];
@@ -1578,7 +1578,7 @@ premiaGinasio=function(k){
  const g=GIN[k];J.ins??={};
  if(J.ins[k]){J.moedas+=100+g.n*50;return` Revanche: +${100+g.n*50} moedas.`}
  const m=500+g.n*300;J.ins[k]=1;J.moedas+=m;J.quads.ouro+=g.n;J.pocoes+=2;J.ping[g.tipo]=(J.ping[g.tipo]||0)+1;J.time.push(novo(g.premio,g.time[0][1]));J.vistos[g.premio]=1;
- return` Insígnia ${g.nome}! +${m} moedas, ${g.n} quadrados Ouro, 2 poções, uma joia e um ${S[g.premio][0]}.`+(Object.keys(J.ins).length===6?' Você é o CAMPEÃO do Arquipélago Aurora!':'');
+ return` Insígnia ${g.nome}! +${m} moedas, ${g.n} Master Quaboll, 2 poções, uma joia e um ${S[g.premio][0]}.`+(Object.keys(J.ins).length===6?' Você é o CAMPEÃO do Arquipélago Aurora!':'');
 };
 const insigniasG=insignias;
 insignias=function(){
@@ -1590,7 +1590,7 @@ insignias=function(){
 const premioG=premio;
 premio=function(id,px,py){
  premioG(id,px,py);if(id[0]!=='y')return;
- const q=['zf19_0','zf20_0','zf6_1'][+id[1]];J.quads.ouro+=2;J.time.push(novo(q,15+id[1]*8));J.vistos[q]=1;salva();msg(`Área secreta! 2 quadrados Ouro e um ${S[q][0]} entrou no time.`);
+ const q=['zf19_0','zf20_0','zf6_1'][+id[1]];J.quads.ouro+=2;J.time.push(novo(q,15+id[1]*8));J.vistos[q]=1;salva();msg(`Área secreta! 2 Master Quaboll e um ${S[q][0]} entrou no time.`);
 };
 /* cada arena da geração 2: cenário e obstáculo próprio */
 let quedas=0;
@@ -1753,7 +1753,7 @@ conversa=function(n){
  if(n.id!=='noel')return conversaG(n);
  if(J.jingle)return fala(n.nome,['Então você ouviu o sino de perto! Feliz aventura, o ano inteiro.']);
  if(!J.time.some(m=>nada_(m.id))){const id=GER===1?'q_4_0':'zf2_0';return fala(n.nome,['Sem um nadador ninguém atravessa este lago.',`Leve este ${S[id][0]}. Ele nada como ninguém!`],()=>{J.time.push(novo(id,Math.max(8,J.time[J.at].nv-2)));J.vistos[id]=1;J.missoes.noel={base:0,ok:true};salva();botoes();msg(`${S[id][0]} entrou no time. Perto da água, toque em Nadar.`)})}
- fala(n.nome,['Do outro lado do lago, lá no canto mais distante, um sino toca sozinho.','Procure uma rocha com uma fresta escura. E leve quadrados mágicos!']);
+ fala(n.nome,['Do outro lado do lago, lá no canto mais distante, um sino toca sozinho.','Procure uma rocha com uma fresta escura. E leve Quabolls!']);
 };
 /* sobre o lago e as grutas há nevasca: não se voa */
 const LIMITE_VOO=58*C;
@@ -1829,7 +1829,7 @@ function toca(k){
 /* a caverna e a câmara secreta */
 function lutaJingle(){
  proximo=idJ();batalha();
- if(B){B.ini.nv=25;B.ini.hp=maxhp(B.ini);msg('✹ Jingle Bell, o Extra Mítico, apareceu! Enfraqueça-o e use um quadrado mágico.')}
+ if(B){B.ini.nv=25;B.ini.hp=maxhp(B.ini);msg('✹ Jingle Bell, o Extra Mítico, apareceu! Enfraqueça-o e use uma Quaboll.')}
 }
 const interiorG=interior;
 interior=function(){
@@ -1895,7 +1895,7 @@ projetil=function(s){
  x.restore();if(t%3===0)parts.push({x:s.x,y:s.y,vx:Math.random()*2-1,vy:Math.random()*2-1,v:16,k:['#fff','#ff3b3b','#ffd23f'][t%9/3|0]});
 };
 const venceuN=venceu;
-venceu=function(){const ej=B&&isJ(B.ini.id)&&!B.fila;venceuN();if(ej&&!J.jingle)msg('Jingle Bell recuou para a câmara. Volte e capture-o com um quadrado mágico.')};
+venceu=function(){const ej=B&&isJ(B.ini.id)&&!B.fila;venceuN();if(ej&&!J.jingle)msg('Jingle Bell recuou para a câmara. Volte e capture-o com uma Quaboll.')};
 
 /* ---------- botões permanentes: Nadar e Servidores ---------- */
 const botoesG=botoes;
@@ -2193,7 +2193,7 @@ function poeFesteiro(){
  const vaga=alcancaveis().find(([i,j])=>Math.abs(i-11)+Math.abs(j-34)>=4&&!npcs.some(p=>Math.abs(p.i-i)<2&&Math.abs(p.j-j)<2)&&!baus.some(p=>p.i===i&&p.j===j));
  if(vaga)npcs.push({id:'festa',nome:`Festeira Lia (${EV.e.nome})`,i:vaga[0],j:vaga[1],cor:EV.e.cor,pede:`Junte ${QUANTOS} ${EV.e.coleta} espalhados por aqui.`,val:()=>J.ev?.[EV?.chave]?.col.length||0,meta:QUANTOS,moedas:0});
 }
-function desafioEvento(){const e=EV.e;proximo=idEv(e);batalha();if(B){B.ini.nv=Math.max(8,Math.min(30,J.time[J.at].nv));B.ini.hp=maxhp(B.ini);msg(`${e.icone} Desafio da festa: ${S[B.ini.id][0]}! Capture-o com um quadrado.`)}}
+function desafioEvento(){const e=EV.e;proximo=idEv(e);batalha();if(B){B.ini.nv=Math.max(8,Math.min(30,J.time[J.at].nv));B.ini.hp=maxhp(B.ini);msg(`${e.icone} Desafio da festa: ${S[B.ini.id][0]}! Capture-o com uma Quaboll.`)}}
 const conversaV=conversa;
 conversa=function(n){
  if(n.id!=='festa')return conversaV(n);if(!EV)return;
@@ -2201,7 +2201,7 @@ conversa=function(n){
  J.missoes.festa={base:0,ok:p.fase>0,ev:EV.chave};
  if(!p.fase&&p.col.length<QUANTOS)return fala(n.nome,[`Feliz ${e.nome}! Perdi os ${e.coleta} da praça.`,`Passe por cima deles para juntar: ${p.col.length} de ${QUANTOS}. Eles aparecem no mapa.`]);
  if(!p.fase){p.fase=1;J.moedas+=300;J.quads.ouro+=2;const k=S[id][1];J.ping[k]=(J.ping[k]||0)+1;(J.itens??={})[EV.chave]=e.item;J.missoes.festa.ok=true;salva();
-  return fala(n.nome,['Você achou todos!',`Leve: ${e.item}, 300 moedas, 2 quadrados Ouro e uma joia de ${T[k][0]}.`,'Agora o desafio da festa...'],desafioEvento)}
+  return fala(n.nome,['Você achou todos!',`Leve: ${e.item}, 300 moedas, 2 Master Quaboll e uma joia de ${T[k][0]}.`,'Agora o desafio da festa...'],desafioEvento)}
  if(!tenho(id))return fala(n.nome,[`${S[id][0]} ainda quer brincar com você!`],desafioEvento);
  fala(n.nome,[`Aproveite a festa! ${e.nome} vai até ${dm(EV.f)}.`]);
 };
@@ -2437,7 +2437,7 @@ const temLenda=id=>!!J.lendas?.[id]||tenho(id);
 const estadoAlt=id=>{J.altar??={};return J.altar[id]??={frag:[],aceso:false}};
 function chamaLenda(id){
  proximo=id;batalha();
- if(B){B.ini.nv=40;B.ini.hp=maxhp(B.ini);msg(`✹ ${LENDAS[id].nome}, Extra Mítico, apareceu! Enfraqueça-o e use um quadrado mágico.`)}
+ if(B){B.ini.nv=40;B.ini.hp=maxhp(B.ini);msg(`✹ ${LENDAS[id].nome}, Extra Mítico, apareceu! Enfraqueça-o e use uma Quaboll.`)}
 }
 function lendasNoMundo(){
  const cx=lim(wp.x-180,0,W*C-360),cy=lim(wp.y-200,0,H*C-400);let tocando='';
@@ -3514,7 +3514,7 @@ function rodada(n){
   if(!final){salva();return rodada(n+1)}
   const primeira=!J.campeao;J.campeao=(J.campeao||0)+1;J.moedas+=primeira?5000:1500;J.quads.ouro+=primeira?10:3;salva();
   [523,659,784,1047].forEach((f,i)=>tom(f,.3,'triangle',i*.18));
-  abre(`<h2>CAMPEÃO DA LIGA LAVANDA! 🏆</h2><p>Você venceu a Elite e o ${RIVAL}. O estádio grita o seu nome!</p><p>Prêmio: ${primeira?'5000 moedas e 10':'1500 moedas e 3'} quadrados Ouro.</p><div class="g"><button id="v">Comemorar</button></div>`);$('v').onclick=fecha;
+  abre(`<h2>CAMPEÃO DA LIGA LAVANDA! 🏆</h2><p>Você venceu a Elite e o ${RIVAL}. O estádio grita o seu nome!</p><p>Prêmio: ${primeira?'5000 moedas e 10':'1500 moedas e 3'} Master Quaboll.</p><div class="g"><button id="v">Comemorar</button></div>`);$('v').onclick=fecha;
  }));
 }
 const quadroRv=quadro;
@@ -4292,7 +4292,7 @@ function batalha3(){
  if(B.trans>0){const f=80-B.trans;if(f>44&&f<62){x.fillStyle=`rgba(255,255,255,${1-Math.abs(f-52)/9})`;x.fillRect(0,0,360,400)}}
  barra(202,8,ini);barra(8,8,m);
  if(B.pvp){rotuloDuelo();return}
- x.fillStyle='rgba(29,33,64,.85)';x.fillRect(232,58,120,18);x.fillStyle='#fff';x.font='bold 13px system-ui';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)}`,240,71);
+ x.fillStyle='rgba(29,33,64,.85)';x.fillRect(212,58,140,18);x.fillStyle='#fff';x.font='bold 13px system-ui';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)}`,218,71);
  x.font='bold 11px system-ui';const est=[B.dot>0&&'🔥 dano contínuo',B.stun>0&&'❄ sem agir'].filter(Boolean).join('  ');if(est)x.fillText(est,210,90);
  if(B.mega&&mega){x.fillStyle=MEGAS[B.megaId].cor;x.font='bold 12px system-ui';x.fillText('✦ '+MEGAS[B.megaId].nome,10,66)}
 }
