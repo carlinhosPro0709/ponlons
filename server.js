@@ -90,11 +90,12 @@ function limpaEstado(e,ger){
 }
 const membro=(id)=>{const o=online.get(id),s=o?.sala&&db.servidores[o.sala];if(!s)erro('Você não está em um servidor.');return{o,s,sid:o.sala,m:s.membros[id]}};
 // aparência do avatar: só nomes curtos de cores e acessórios passam para os outros jogadores
-const roupa=r=>Object.fromEntries(['c','k','h','n','b','f','m'].map(k=>[k,/^[a-z0-9]{0,12}$/.test(r?.[k]??'')?r?.[k]??'':'']));
+const roupa=r=>Object.fromEntries(['c','k','h','n','b','f','m','e'].map(k=>[k,/^[a-z0-9]{0,12}$/.test(r?.[k]??'')?r?.[k]??'':'']));
 const acoes={
- lista(id,b){const q=txt(b.busca,30).toLowerCase();return{meus:Object.entries(db.servidores).filter(([,s])=>(s.admin===id||Object.hasOwn(s.membros,id))&&!s.banidos.includes(id)).map(([k,s])=>({...resumo(k,s),dono:s.admin===id})).slice(0,30),servidores:Object.entries(db.servidores).filter(([,s])=>s.publico&&s.nome.toLowerCase().includes(q)).map(([k,s])=>resumo(k,s)).slice(0,100)}},
+ lista(id,b){const q=txt(b.busca,30).toLowerCase();return{meus:Object.entries(db.servidores).filter(([,s])=>(s.admin===id||Object.hasOwn(s.membros,id))&&!s.banidos.includes(id)).map(([k,s])=>({...resumo(k,s),dono:s.admin===id})).slice(0,30),servidores:Object.entries(db.servidores).filter(([,s])=>(s.publico||s.senha)&&s.nome.toLowerCase().includes(q)).map(([k,s])=>resumo(k,s)).slice(0,100)}},
  criar(id,b){
   if(Object.values(db.servidores).filter(s=>s.admin===id).length>=5)erro('Limite de 5 servidores por jogador.');
+  if(!b.publico&&!b.senha)erro('Servidor privado precisa de uma senha.');
   const nome=txt(b.nome,30)||erro('Dê um nome ao servidor.'),sid=hex(6),sal=hex(8);
   db.servidores[sid]={ger:GERS[b.geracao|0]?b.geracao|0:1,nome,desc:txt(b.desc,120),publico:!!b.publico,limite:Math.min(32,Math.max(2,b.limite|0||8)),sal,senha:b.senha?hash(b.senha,sal):null,codigo:hex(3).toUpperCase(),regiao:['brisa','pedra','brasa','lua'].includes(b.regiao)?b.regiao:'brisa',permanente:!!b.permanente,admin:id,banidos:[],membros:{},chat:[]};
   grava();return{id:sid,codigo:db.servidores[sid].codigo};
@@ -104,8 +105,8 @@ const acoes={
   if(!s)erro('Servidor não encontrado ou indisponível.');
   if(s.banidos.includes(id))erro('Você foi bloqueado neste servidor.');
   const ja=Object.hasOwn(s.membros,id),convite=txt(b.codigo,10).toUpperCase()===s.codigo;
-  if(!s.publico&&!ja&&!convite)erro('Servidor privado: use o código de convite.');
-  if(s.senha&&!ja&&s.admin!==id&&hash(b.senha||'',s.sal)!==s.senha)erro('Senha incorreta.');
+  if(!s.publico&&!ja&&!convite&&!s.senha)erro('Servidor privado: use o código de convite.');
+  if(s.senha&&!ja&&s.admin!==id){const c='sn'+id+sid,n=(chutes.get(c)||0)+1;if(n>10)erro('Muitas tentativas de senha. Tente mais tarde.');if(hash(b.senha||'',s.sal)!==s.senha){chutes.set(c,n);erro('Senha incorreta.')}}
   const o=online.get(id);if(!o?.res)erro('Sem conexão em tempo real. Tente de novo.');
   if(o.sala!==sid){if(naSala(sid).length>=s.limite)erro('Servidor cheio.');sai(id);if(!db.servidores[sid])erro('Servidor encerrado.')}
   s.membros[id]??={estado:null,ver:0};o.sala=sid;o.x??=345;o.y??=1005;grava();
