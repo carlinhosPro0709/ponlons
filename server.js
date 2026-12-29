@@ -16,10 +16,60 @@ const naSala=s=>[...online].filter(([,o])=>o.sala===s).map(([id])=>id);
 const todos=(s,tipo,dados)=>naSala(s).forEach(id=>envia(id,tipo,dados));
 const jogadores=s=>naSala(s).map(id=>{const o=online.get(id);return{id,nome:db.contas[id].nome,x:o.x,y:o.y,d:o.d,r:o.r}});
 const resumo=(id,s)=>({id,nome:s.nome,desc:s.desc,publico:s.publico,senha:!!s.senha,limite:s.limite,n:naSala(id).length,regiao:s.regiao,permanente:s.permanente,geracao:s.ger||1});
+/* ===== batalha entre jogadores: quem calcula tudo é o servidor ===== */
+const DEX=JSON.parse(fs.readFileSync([path.join(__dirname,'atributos.json'),path.join(__dirname,'public','atributos.json')].find(f=>fs.existsSync(f)),'utf8'));
+const PRAZO_DESAFIO=+process.env.PRAZO_DESAFIO||30000,CONTAGEM=3,PREPARA=.35,VOO=.65,PASSO=.05,TEMPO_MAX=180,LA0=292,LA1=380,VEL=200;
+const dueloDe=id=>[...duelos.values()].find(d=>d.p.includes(id));
+const trocaDe=id=>[...trocas.values()].some(t=>t.a===id||t.b===id);
+const multDe=(a,m)=>Math.max(.5,Math.min(2,[m.t1,m.t2].filter(Boolean).reduce((v,d)=>v*(DEX.F[a].includes(d)?1.6:DEX.F[d].includes(a)?.65:1),1)));
+function timeDe(s,id){
+ const t=(s.membros[id].estado?.time||[]).filter(m=>Object.hasOwn(DEX.P,m.id)).slice(0,6).map(m=>{const[nome,t1,t2,atq,def,forte]=DEX.P[m.id],max=40+m.nv*6+(forte?25:0);return{id:m.id,nv:m.nv,nome,t1,t2,atq,def,forte,max,hp:max}});
+ if(!t.length)erro(db.contas[id].nome+' ainda não tem um time salvo neste servidor.');return t;
+}
+function fimConvite(d,texto){clearTimeout(d.prazo);if(!duelos.delete(d.k))return;d.p.forEach(p=>envia(p,'duelo',{k:d.k,fim:texto}))}
+function comecaLuta(d,times){
+ d.fase='luta';d.t=0;d.n=0;d.tiros=[];d.aviso='';
+ d.l=d.p.map((p,n)=>({nome:db.contas[p].nome,pid:p,time:times[n],i:0,y:336,dir:0,cd:0,cdH:0,cdT:0,dano:0}));
+ d.relogio=setInterval(()=>passoLuta(d),PASSO*1000);manda(d);
+}
+function manda(d,extra={}){
+ d.p.forEach((p,eu)=>{
+  const lado=n=>{const l=d.l[n];return{nome:l.nome,pid:l.pid,i:l.i,y:Math.round(l.y),dir:l.dir,time:l.time.map(m=>({id:m.id,nv:m.nv,hp:m.hp,max:m.max}))}};
+  envia(p,'duelo',{k:d.k,luta:{eu:lado(eu),ele:lado(1-eu),tiros:d.tiros.map(s=>({id:s.id,meu:s.de===eu,hab:s.hab,tp:s.tp,y0:Math.round(s.y0),y:Math.round(s.y),p:+s.p.toFixed(2)})),contagem:Math.max(0,CONTAGEM-d.t),tempo:Math.max(0,Math.ceil(TEMPO_MAX+CONTAGEM-d.t)),cd:{atk:d.l[eu].cd,hab:d.l[eu].cdH,troca:d.l[eu].cdT},aviso:d.aviso},...extra});
+ });
+}
+function fimLuta(d,vencedor,motivo){
+ clearInterval(d.relogio);if(!duelos.delete(d.k))return;
+ d.p.forEach((p,eu)=>envia(p,'duelo',{k:d.k,resultado:{venceu:vencedor===null?null:vencedor===eu,nome:vencedor===null?'':d.l[vencedor].nome,motivo}}));
+}
+let numTiro=0;
+function passoLuta(d){
+ d.t+=PASSO;d.n++;
+ if(d.t>=CONTAGEM){
+  for(const[n,l]of d.l.entries()){
+   let dir=l.dir;
+   if(!dir){const s=d.tiros.find(s=>s.de!==n&&s.desvia&&s.p>.1&&Math.abs(l.y-s.y)<34);if(s)dir=s.y+44<=LA1?(l.y>=s.y||s.y-44<LA0?1:-1):-1} // reflexo do Ponlon parado
+   l.y=Math.max(LA0,Math.min(LA1,l.y+dir*VEL*PASSO));l.cd=Math.max(0,l.cd-PASSO);l.cdH=Math.max(0,l.cdH-PASSO);l.cdT=Math.max(0,l.cdT-PASSO);
+  }
+  for(const s of d.tiros){
+   s.id??=++numTiro;const antes=s.p;s.p+=PASSO/(s.p<0?1:VOO);
+   if(antes<0&&s.p>=0){s.p=0;s.y0=d.l[s.de].y}
+   if(s.p<1)continue;
+   s.fim=true;const a=d.l[s.de],z=d.l[1-s.de],m=a.time[s.dono],v=z.time[z.i];
+   if(v.hp<=0||Math.abs(z.y-s.y)>(s.hab?32:25)){d.aviso=v.nome+' desviou!';continue}
+   const mult=multDe(s.tp,v),dano=Math.max(1,Math.round(((s.hab?14+m.nv*2:7+m.nv)+(m.forte?5:0))*m.atq/100*mult*100/v.def));
+   v.hp=Math.max(0,v.hp-dano);d.aviso=`${m.nome} causou ${dano} de dano${mult>1?' (super eficaz!)':mult<1?' (pouco eficaz)':''}`;
+   if(!v.hp){const prox=z.time.findIndex(x=>x.hp>0);if(prox<0){manda(d);return fimLuta(d,s.de,'nocaute')}z.i=prox;d.aviso=`${v.nome} caiu! ${z.nome} enviou ${z.time[prox].nome}.`;d.tiros.forEach(t=>{if(t.de!==s.de)t.fim=true})}
+  }
+  d.tiros=d.tiros.filter(s=>!s.fim);
+  if(d.t>=TEMPO_MAX+CONTAGEM){const v=d.l.map(l=>l.time.reduce((a,m)=>a+m.hp/m.max,0)/l.time.length);return fimLuta(d,Math.abs(v[0]-v[1])<.001?null:v[0]>v[1]?0:1,'tempo')}
+ }
+ if(d.n%2===0)manda(d);
+}
 function sai(id){
  const o=online.get(id);if(!o?.sala)return;const s=o.sala;o.sala=null;
  for(const[k,t]of trocas)if(t.a===id||t.b===id){trocas.delete(k);envia(t.a===id?t.b:t.a,'troca',{fim:'O outro jogador saiu.'})}
- for(const[k,d]of duelos)if(d.p.includes(id)){duelos.delete(k);d.p.forEach(p=>p!==id&&envia(p,'duelo',{fim:'O adversário saiu.'}))}
+ for(const d of[...duelos.values()])if(d.p.includes(id)){if(d.fase==='convite')fimConvite(d,'O outro jogador saiu.');else fimLuta(d,1-d.p.indexOf(id),'saiu')}
  todos(s,'jogadores',jogadores(s));
  const sv=db.servidores[s];
  if(sv&&!sv.permanente&&sv.admin===id){todos(s,'expulso','O criador saiu. Este servidor temporário foi encerrado.');naSala(s).forEach(p=>online.get(p).sala=null);delete db.servidores[s];grava()}
@@ -40,7 +90,7 @@ function limpaEstado(e,ger){
 }
 const membro=(id)=>{const o=online.get(id),s=o?.sala&&db.servidores[o.sala];if(!s)erro('Você não está em um servidor.');return{o,s,sid:o.sala,m:s.membros[id]}};
 // aparência do avatar: só nomes curtos de cores e acessórios passam para os outros jogadores
-const roupa=r=>Object.fromEntries(['c','k','h','n','b','f'].map(k=>[k,/^[a-z0-9]{0,12}$/.test(r?.[k]??'')?r?.[k]??'':'']));
+const roupa=r=>Object.fromEntries(['c','k','h','n','b','f','m'].map(k=>[k,/^[a-z0-9]{0,12}$/.test(r?.[k]??'')?r?.[k]??'':'']));
 const acoes={
  lista(id,b){const q=txt(b.busca,30).toLowerCase();return{meus:Object.entries(db.servidores).filter(([,s])=>(s.admin===id||Object.hasOwn(s.membros,id))&&!s.banidos.includes(id)).map(([k,s])=>({...resumo(k,s),dono:s.admin===id})).slice(0,30),servidores:Object.entries(db.servidores).filter(([,s])=>s.publico&&s.nome.toLowerCase().includes(q)).map(([k,s])=>resumo(k,s)).slice(0,100)}},
  criar(id,b){
@@ -85,7 +135,7 @@ const acoes={
  troca(id,b){
   const{sid,s}=membro(id);
   if(b.op==='pedir'){if(b.nome){const n=txt(b.nome,16).toLowerCase(),mesmos=Object.keys(db.contas).filter(k=>db.contas[k].nome.toLowerCase()===n);if(!mesmos.length)erro('Não existe jogador com esse nome.');b.alvo=mesmos.find(k=>online.get(k)?.sala===sid);if(!b.alvo)erro(mesmos.some(k=>online.get(k)?.res)?'Esse jogador está em outro servidor. Entrem no mesmo para trocar.':'Esse jogador está offline.')}
-   if(b.alvo===id)erro('Esse é o seu próprio nome.');if(online.get(b.alvo)?.sala!==sid)erro('Jogador indisponível.');if([...trocas.values()].some(t=>[t.a,t.b].includes(id)||[t.a,t.b].includes(b.alvo)))erro('Um de vocês já está numa troca.');
+   if(b.alvo===id)erro('Esse é o seu próprio nome.');if(online.get(b.alvo)?.sala!==sid)erro('Jogador indisponível.');if(trocaDe(id)||trocaDe(b.alvo))erro('Um de vocês já está numa troca.');if(dueloDe(id)||dueloDe(b.alvo))erro('Um de vocês está em um desafio ou batalha.');
    const k=hex(6);trocas.set(k,{a:id,b:b.alvo,sid,of:{},ok:{}});envia(b.alvo,'troca',{k,pedido:db.contas[id].nome});return{k}}
   const t=trocas.get(b.k);if(!t||![t.a,t.b].includes(id))erro('Troca encerrada.');
   const outro=t.a===id?t.b:t.a;
@@ -105,24 +155,38 @@ const acoes={
   return{};
  },
  duelo(id,b){
-  const{sid,s}=membro(id),lutador=()=>{const m=s.membros[id].estado?.time.find(m=>m.u===b.u)||erro('Escolha um Ponlon.');const nv=Math.min(50,m.nv);return{nome:db.contas[id].nome,pid:m.id,nv,hp:40+nv*6,max:40+nv*6,hab:2}};
-  if(b.op==='pedir'){if(online.get(b.alvo)?.sala!==sid||b.alvo===id)erro('Jogador indisponível.');if([...duelos.values()].some(d=>d.p.includes(id)||d.p.includes(b.alvo)))erro('Um de vocês já está em um duelo.');
-   const k=hex(6);duelos.set(k,{p:[id,b.alvo],l:{[id]:lutador()},g:{}});envia(b.alvo,'duelo',{k,pedido:db.contas[id].nome});return{}}
-  const d=duelos.get(b.k);if(!d||!d.p.includes(id))erro('Duelo encerrado.');const outro=d.p.find(p=>p!==id);
-  const manda=extra=>d.p.forEach(p=>envia(p,'duelo',{k:b.k,eu:d.l[p],ele:d.l[d.p.find(q=>q!==p)],esperando:!!d.g[p],...extra}));
-  if(b.op==='recusar'){duelos.delete(b.k);envia(outro,'duelo',{fim:'Duelo cancelado.'});return{}}
-  if(b.op==='aceitar'){if(id!==d.p[1]||d.l[id])erro('Duelo inválido.');d.l[id]=lutador();manda({texto:'Escolham o golpe!'});return{}}
-  if(b.op==='golpe'){
-   if(!d.l[d.p[1]]||d.g[id])return{};const hab=b.golpe==='hab';if(hab&&d.l[id].hab<1)erro('Sem habilidade restante.');d.g[id]=hab?'hab':'atk';
-   if(!d.g[outro]){manda({texto:'Aguardando o outro jogador...'});return{}}
-   const linhas=[];
-   for(const p of[...d.p].sort(()=>crypto.randomInt(3)-1)){const a=d.l[p],z=d.l[d.p.find(q=>q!==p)];if(a.hp<=0)continue;
-    const h=d.g[p]==='hab';if(h)a.hab--;if(h&&crypto.randomInt(10)<3){linhas.push(a.nome+' errou a habilidade.');continue}
-    const dano=Math.round((8+a.nv*2)*(h?1.8:1)*(90+crypto.randomInt(21))/100);z.hp=Math.max(0,z.hp-dano);linhas.push(`${a.nome} causou ${dano} de dano.`)}
-   d.g={};const v=d.p.find(p=>d.l[p].hp>0),acabou=d.p.some(p=>d.l[p].hp<=0);
-   manda({texto:linhas.join(' ')+(acabou?` ${d.l[v].nome} venceu!`:''),acabou});if(acabou)duelos.delete(b.k);
-  }
-  return{};
+  const{sid,s}=membro(id);
+  if(b.op==='pedir'){
+   if(b.alvo===id||online.get(b.alvo)?.sala!==sid)erro('Jogador indisponível.');
+   if(dueloDe(id))erro('Você já tem um desafio ou batalha em andamento.');
+   if(dueloDe(b.alvo))erro('Esse jogador já está em outro desafio ou batalha.');
+   if(trocaDe(id)||trocaDe(b.alvo))erro('Termine a troca antes de batalhar.');
+   timeDe(s,id);timeDe(s,b.alvo);
+   const k=hex(6),d={k,p:[id,b.alvo],sid,fase:'convite'};duelos.set(k,d);
+   d.prazo=setTimeout(()=>fimConvite(d,'O desafio expirou sem resposta.'),PRAZO_DESAFIO);d.prazo.unref();
+   envia(b.alvo,'duelo',{k,pedido:db.contas[id].nome});envia(id,'duelo',{k,enviado:db.contas[b.alvo].nome});return{k}}
+  const d=duelos.get(b.k);if(!d||!d.p.includes(id))erro('Essa batalha já acabou.');
+  const eu=d.p.indexOf(id);
+  if(b.op==='recusar'){
+   if(d.fase==='convite')fimConvite(d,eu?'O desafio foi recusado.':'O desafio foi cancelado.');
+   else fimLuta(d,1-eu,'desistencia');
+   return{}}
+  if(b.op==='aceitar'){
+   if(eu!==1||d.fase!=='convite')erro('Desafio inválido.');
+   const times=d.p.map(p=>timeDe(s,p)); // times e atributos vêm do estado guardado no servidor
+   clearTimeout(d.prazo);comecaLuta(d,times);return{}}
+  if(d.fase!=='luta')erro('A batalha ainda não começou.');
+  const l=d.l[eu]; // cada jogador só mexe no próprio lutador
+  if(b.op==='mover'){l.dir=Math.sign(+b.dir||0);return{}}
+  if(d.t<CONTAGEM)return{};
+  if(b.op==='atacar'){
+   const hab=b.golpe==='hab';if((hab?l.cdH:l.cd)>0)return{};
+   if(hab)l.cdH=4;else l.cd=.9;
+   const alvo=d.l[1-eu],m=l.time[l.i];
+   d.tiros.push({de:eu,dono:l.i,hab,tp:hab?m.t1:'normal',y0:l.y,y:alvo.y,p:-PREPARA,desvia:crypto.randomInt(100)<22});return{}}
+  if(b.op==='trocar'){
+   const i=b.i|0;if(l.cdT>0||i===l.i||!(l.time[i]?.hp>0))return{};l.i=i;l.cdT=3;return{}}
+  erro('Ação desconhecida.');
  },
  amigos(id,b){
   const c=db.contas[id];

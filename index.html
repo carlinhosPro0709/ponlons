@@ -230,6 +230,9 @@ const baus=[[2,33],[20,34],[2,27],[21,24],[9,20],[21,16],[2,8],[21,9],[21,4],[49
 const zonas=[[30,'Vila Brisa'],[23,'Rota Verde'],[12,'Vila Pedra'],[6,'Rota da Serra'],[0,'Vila Lua']];
 const leste=[[30,'Campos do Lago'],[23,'Deserto Dourado'],[12,'Vila Brasa'],[0,'Montes Nevados']];
 let dy_=0,dentro=null,perto=false,npcPerto=null;
+/* velocidade e colisão a pé; a bicicleta (loja.js) troca estas três */
+let velMundo=()=>2.8;
+let livreX=(nx,y)=>!solido(nx+hx*7,y+8),livreY=(x_,ny)=>!solido(x_,ny+(dy_>0?12:2));
 const solido=(px,py)=>{const k=mapa[Math.floor(py/C)]?.[Math.floor(px/C)];return !k||'TWH'.includes(k)};
 function baudes(a,b,aberto){x.fillStyle='#b9812f';x.fillRect(a+5,b+12,20,14);x.fillStyle=aberto?'#3b2714':'#e0a63f';x.fillRect(a+4,b+(aberto?5:9),22,6);x.fillStyle='#ffcf3f';x.fillRect(a+13,b+15,4,7)}
 function desenhaMapa(cx,cy){
@@ -299,9 +302,9 @@ function mundo(){
  if(voando){voo();return}
  const andando=anda();
  if(andando){
-  const nx=wp.x+hx*2.8,ny=wp.y+dy_*2.8;
-  if(!solido(nx+hx*7,wp.y+8))wp.x=nx;
-  if(!solido(wp.x,ny+(dy_>0?12:2)))wp.y=ny;
+  const v=velMundo(),nx=wp.x+hx*v,ny=wp.y+dy_*v;
+  if(livreX(nx,wp.y))wp.x=nx;
+  if(livreY(wp.x,ny))wp.y=ny;
   const i=Math.floor(wp.x/C),j=Math.floor((wp.y+8)/C),k=mapa[j][i];
   if(k==='D'){dentro=casas.find(c=>c.di===i&&c.dj===j);wp={x:180,y:330};perto=false;msg('Você entrou. Saia pelo tapete lá embaixo.');return}
   const b=baus.find(b=>b.i===i&&b.j===j&&!J.baus.includes(b.id));
@@ -334,6 +337,7 @@ function interior(){
  pessoa(180,126,false,c.t==='fogo'?'#d9334a':'#8a5a36');
  if(c.t==='fogo'){emblema(180,72);bicho(x,'s_fogo',80,200,18);bicho(x,'n_vulcanito',280,200,18)}
  if(c.t==='loja')for(let n=0;n<5;n++)quadrado(65+n*58,65,22,t/60+n);
+ if(c.t==='amarela'){Object.values(BIKES).forEach((b,n)=>desenhaBike(x,75+n*105,78,b[3],t/20));bicho(x,GER===1?'chudar':aVenda()[0].id,80,200,18);bicho(x,GER===1?'piero':aVenda()[1].id,280,200,18)}
  if(c.t==='ginasio'){bicho(x,'s_terra',80,200,18);bicho(x,'n_pedrolume',280,200,18)}
  if(c.t==='cura')bicho(x,'n_geleco',275,150,16);
  const bau='h'+c.n;if(c.t==='casa'){baudes(285,120,J.baus.includes(bau));if(!J.baus.includes(bau)&&wp.x>260&&wp.y<180)premio(bau,300,140)}
@@ -345,6 +349,7 @@ function interior(){
   if(c.t==='cura'){J.time.forEach(m=>m.hp=maxhp(m));salva();msg('Todos recuperados!')}
   else if(c.t==='loja')loja();else if(c.t==='ginasio')fala('Líder Rocha',['Então você quer a Insígnia da Terra?','Minhas pedras não se movem fácil!'],desafio);
   else if(c.t==='fogo')fala('Treinadora Brasa',['Bem-vindo ao Ginásio do Fogo!','Vença meus três Ponlons e a insígnia é sua.'],desafioFogo);
+  else if(c.t==='amarela')ponloja();
   else if(c.t[0]==='g'&&c.t!=='ginasio')lider(c.t);
   else{const[quem,texto]=c.fala.split(': ');fala(quem,[texto])}
  }else if(!agora)perto=false;
@@ -741,7 +746,7 @@ function sincroniza(){sujo=true;return fila_=fila_.then(async()=>{
  try{while(sujo&&NET&&J){sujo=false;[...J.time,...(J.box||[])].forEach(m=>m.u??=Math.random().toString(36).slice(2,12).padEnd(8,'0'));const r=await api('sync',{estado:J,ver:NET.ver});if(r.conflito)adota(r.estado,r.ver);else if(NET)NET.ver=r.ver}}
  catch(e){msg(e.message);sujo=true}
 })}
-setInterval(()=>{if(!NET||!J)return;if(sujo)sincroniza();const p=JSON.stringify({x:Math.round(wp.x),y:Math.round(wp.y),d:(dentro?dentro.n+1:0)+(voando?1000:nadando?2000:0),r:J.roupa});if(p!==ultPos&&modo!=='batalha'){ultPos=p;api('pos',JSON.parse(p)).catch(()=>ultPos='')}},120);
+setInterval(()=>{if(!NET||!J)return;if(sujo)sincroniza();const p=JSON.stringify({x:Math.round(wp.x),y:Math.round(wp.y),d:(dentro?dentro.n+1:0)+(voando?1000:nadando?2000:0),r:{...J.roupa,m:pedal?J.bike:''}});if(p!==ultPos&&modo!=='batalha'){ultPos=p;api('pos',JSON.parse(p)).catch(()=>ultPos='')}},120);
 function mostraChat(){if(NET)$('log').innerHTML=`<small>${esc(NET.nome)} · ${Object.keys(outros).length+1} online</small><br>`+NET.chat.slice(-4).map(m=>`<b>${esc(m.nome)}:</b> ${esc(m.t)}`).join('<br>')}
 $('cf').onsubmit=e=>{e.preventDefault();const t=$('ct').value.trim();$('ct').value='';if(NET)tenta(()=>comando(t))};
 function trocaPorNome(){
@@ -751,12 +756,12 @@ function trocaPorNome(){
 function sala(){
  const adm=NET.admin;
  abre(`<button id="v">Voltar ao jogo</button><h2>${esc(NET.nome)}</h2><p>Código: <b>${NET.codigo}</b></p><button id="tp">Trocar pelo nome</button><br><a id="wa" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Jogue PONLONS comigo! ${location.origin+location.pathname}?s=${NET.codigo}`)}"><button>Convidar pelo WhatsApp</button></a> <button id="am">Amigos</button>
- <h3>Jogadores</h3>${Object.values(outros).map(p=>`<p><b>${esc(p.nome)}</b><br><button data-t="${p.id}">Trocar</button> <button data-d="${p.id}">Duelar</button>${adm?` <button data-x="${p.id}">Expulsar</button> <button data-b="${p.id}">Bloquear</button>`:''}</p>`).join('')||'<p>Só você por enquanto.</p>'}
+ <h3>Jogadores</h3>${Object.values(outros).map(p=>`<p><b>${esc(p.nome)}</b><br><button data-t="${p.id}">Trocar</button> <button data-d="${p.id}">Desafiar para batalha</button>${adm?` <button data-x="${p.id}">Expulsar</button> <button data-b="${p.id}">Bloquear</button>`:''}</p>`).join('')||'<p>Só você por enquanto.</p>'}
  ${adm?`<h3>Administrar</h3><input id="n" placeholder="Novo nome"><input id="d" placeholder="Descrição"><label><input type="checkbox" id="pu" checked> Público</label><p>Limite <input id="li" type="number" min="2" max="32" value="8"></p><input id="s" type="password" placeholder="Nova senha"><label><input type="checkbox" id="ss"> Remover senha</label><p><button id="sv">Salvar</button> <button id="ap">Apagar servidor</button></p>`:''}
  <p><button id="sr">Sair do servidor</button></p>`);
  $('v').onclick=fecha;liga('am',amigos);liga('tp',trocaPorNome);
  cada('[data-t]',async b=>{await api('troca',{op:'pedir',alvo:b.dataset.t});fecha();msg('Pedido de troca enviado.')});
- cada('[data-d]',b=>escolheUm('Quem vai duelar?',async u=>{await api('duelo',{op:'pedir',alvo:b.dataset.d,u});fecha();msg('Desafio enviado.')}));
+ cada('[data-d]',b=>desafiar(b.dataset.d));
  cada('[data-x]',async b=>{await api('admin',{op:'expulsar',alvo:b.dataset.x});sala()});cada('[data-b]',async b=>{await api('admin',{op:'bloquear',alvo:b.dataset.b});sala()});
  liga('sv',async()=>{await api('admin',{op:'config',nome:$('n').value,desc:$('d').value,publico:$('pu').checked,limite:+$('li').value,senha:$('s').value,semSenha:$('ss').checked});if($('n').value)NET.nome=$('n').value;msg('Salvo.')});
  liga('ap',()=>confirmaTela('Apagar este servidor para sempre?',()=>api('admin',{op:'apagar'})));
@@ -775,14 +780,7 @@ function telaTroca(d){
   abre(`<h2>Tem certeza?</h2><p>Depois de concluída, a troca não pode ser desfeita.</p><div class="g">${lado('Você entrega',d.meu)}${lado('Você recebe',d.dele)}</div><div class="g"><button id="vt">Voltar</button><button id="sim2">Sim, trocar</button></div>`);
   liga('vt',()=>telaTroca(d));liga('sim2',async()=>{await api('troca',{op:'confirmar',k:d.k,u:d.dele.u});fecha();msg('Confirmado. Aguardando o outro jogador.')})});liga('ca',async()=>{await sair();fecha()});
 }
-function telaDuelo(d){
- if(d.fim){confirmaBox=false;fecha();msg(d.fim);return}
- const sair=()=>api('duelo',{op:'recusar',k:d.k});
- if(d.pedido){confirmaTela(`${esc(d.pedido)} desafiou você para um duelo amistoso.`,()=>escolheUm('Quem vai duelar?',u=>api('duelo',{op:'aceitar',k:d.k,u})),sair);return}
- const lado=l=>`<div class="card">${card(l.pid)}<small>${esc(l.nome)} · Nv ${l.nv|0}<br>Vida ${l.hp|0}/${l.max|0}</small></div>`;
- abre(`<h2>Duelo</h2><div class="g">${lado(d.eu)}${lado(d.ele)}</div><p>${esc(d.texto)}</p>${d.acabou?'<button id="f">Fechar</button>':d.esperando?'':`<div class="g"><button id="a">Ataque</button><button id="h">Habilidade (${d.eu.hab|0})</button></div><button id="c">Desistir</button>`}`);
- liga('f',fecha);liga('a',()=>api('duelo',{op:'golpe',k:d.k,golpe:'atk'}));liga('h',()=>api('duelo',{op:'golpe',k:d.k,golpe:'hab'}));liga('c',async()=>{await sair();fecha()});
-}
+let telaDuelo=()=>{}; // a batalha entre jogadores fica em pvp.js
 async function amigos(op){
  await conecta();const r=await api('amigos',op||{});
  abre(`<button id="v">Voltar</button><h2>Amigos</h2><p>Seu código de amigo: <b>${r.codigo}</b></p><input id="ac" maxlength="6" placeholder="Código do amigo"><button id="ad">Adicionar</button>
@@ -3109,6 +3107,249 @@ botoes=function(){
 };
 const menuSv=menu;
 menu=function(){menuSv();if(!J)return;const g=$('janela').querySelector('.g'),b=document.createElement('button');b.textContent='💾 Salvar jogo';b.onclick=()=>{fecha();salvarAgora()};g.insertBefore(b,g.children[0])};
+/* ===== BATALHA ENTRE JOGADORES (tempo real). O servidor calcula golpes, vida e resultado; aqui só se desenha e se mandam os comandos ===== */
+let pvpK=null,pvpDir=0;
+const manda_=(op,extra={})=>api('duelo',{op,k:pvpK,...extra}).catch(e=>msg(e.message));
+const ladoVazio=()=>({prep:0,atq:0,dano:0});
+async function desafiar(alvo){
+ if(B)return msg('Termine a batalha primeiro.');
+ try{await sincroniza();await api('duelo',{op:'pedir',alvo})}catch(e){msg(e.message)}
+}
+function esperaDesafio(nome){
+ confirmaBox=true;abre(`<h2>Desafio enviado</h2><p>Aguardando <b>${esc(nome)}</b> aceitar...</p><div class="g"><button id="cd_">Cancelar desafio</button></div>`);
+ $('cd_').onclick=()=>manda_('recusar');
+}
+function voltaDoDuelo(){if(B?.pvp){B=null;modo='mundo';passo=0;hx=0;dy_=0;botoes()}}
+telaDuelo=function(d){
+ if(d.pedido){const k=d.k,recusa=()=>api('duelo',{op:'recusar',k});
+  if(B||!J){tenta(recusa);return}
+  pvpK=k;confirmaTela(`<b>${esc(d.pedido)}</b> desafiou você para uma batalha.<br><small>Vale o time de cada um, com nível e atributos de verdade. A vida e os Ponlons não são perdidos.</small>`,async()=>{await sincroniza();await api('duelo',{op:'aceitar',k})},recusa);return}
+ if(d.enviado){pvpK=d.k;esperaDesafio(d.enviado);return}
+ if(d.fim){confirmaBox=false;fecha();msg(d.fim);return}
+ if(d.luta){pvpK=d.k;atualizaLuta(d.luta);return}
+ if(d.resultado)fimDoDuelo(d.resultado);
+};
+function atualizaLuta(l){
+ const eu_=l.eu.time[l.eu.i],ele=l.ele.time[l.ele.i];
+ if(!B?.pvp){
+  if(!J)return;
+  dentro=null;voando=false;nadando=false;destino=null;dialogo=null;pesca=null;confirmaBox=false;
+  B={pvp:true,an:{m:ladoVazio(),i:ladoVazio()},px:60,ex:285,py:l.eu.y,ep:l.ele.y,ax:110,ay:0,ey:0,tiros:[],vy:0,ve:0,shake:0,flashA:0,flashE:0,trans:0,fim:0,festa:0,q:'comum',turno:'eu',fila:[],lider:'ginasio',eu:{...eu_},ini:{...ele},srv:l,vistos:{}};
+  pvpDir=0;$('janela').hidden=true;modo='batalha';msg(`Batalha contra ${l.ele.nome}! Desvie subindo e descendo.`);tom(523,.15);tom(784,.2,'triangle',.1);botoes();
+ }
+ const antesE=B.eu.hp,antesI=B.ini.hp,trocouE=B.eu.id!==eu_.id||B.srv.eu.i!==l.eu.i,trocouI=B.ini.id!==ele.id||B.srv.ele.i!==l.ele.i;
+ if(!trocouE&&eu_.hp<antesE){B.an.m.dano=22;B.flashA=8;B.shake=8}
+ if(!trocouI&&ele.hp<antesI){B.an.i.dano=22;B.flashE=8;B.shake=8}
+ for(const s of l.tiros)if(!B.vistos[s.id??s.meu+':'+s.y0]){B.vistos[s.id??s.meu+':'+s.y0]=1;B.an[s.meu?'m':'i'].prep=PREPARO}
+ B.srv=l;B.eu={...eu_};B.ini={...ele};
+ if(trocouE){burst(B.ax,B.py-30,'#fff');botoes()} else if(B.placar!==l.eu.time.filter(m=>m.hp>0).length+':'+(l.cd.troca>0)){botoes()}
+ B.placar=l.eu.time.filter(m=>m.hp>0).length+':'+(l.cd.troca>0);
+ J.vistos[ele.id]=1;
+}
+function fimDoDuelo(r){
+ confirmaBox=false;
+ const titulo=r.venceu===null?'Empate!':r.venceu?'Você venceu! 🏆':`${esc(r.nome)} venceu!`,
+  motivo={nocaute:'Todos os Ponlons de um lado caíram.',tempo:'O tempo de 3 minutos acabou: ganha quem ficou com mais vida.',desistencia:'Um jogador desistiu.',saiu:'Um jogador saiu do servidor.'}[r.motivo]||'';
+ if(!B?.pvp){fecha();msg(titulo+' '+motivo);return}
+ B.fim=180;B.tiros=[];B.srv.tiros=[];if(r.venceu)B.festa=200;msg(titulo);
+ const b=B;setTimeout(()=>{if(B!==b)return;voltaDoDuelo();abre(`<h2>${titulo}</h2><p>${motivo}</p><p><small>Nada foi perdido: seus Ponlons continuam como antes.</small></p><div class="g"><button id="vr_">Voltar ao servidor</button></div>`);$('vr_').onclick=fecha},2800);
+}
+/* posições: o seu responde na hora e o servidor corrige; o resto é suavizado */
+function animaDuelo(){
+ const l=B.srv,dir=B.fim?0:Math.sign(dy_);
+ if(dir!==pvpDir){pvpDir=dir;manda_('mover',{dir})}
+ const antes=B.py,antesE=B.ep;
+ if(dir&&!l.contagem)B.py=lim(B.py+dir*200/60,LA0,LA1);
+ B.py+=(l.eu.y-B.py)*(dir?.08:.25);B.ep+=(l.ele.y-B.ep)*.25;B.vy=B.py-antes;B.ve=B.ep-antesE;
+ B.px=60;B.ex=285;B.ax=110;B.ay=B.py-30;B.ey=B.ep-30;
+ for(const a of[B.an.m,B.an.i]){if(a.prep>0){if(--a.prep===0)a.atq=14}else if(a.atq>0)a.atq--;if(a.dano>0)a.dano--}
+ if(B.festa>0)B.festa--;if(B.fim>0)B.fim=Math.max(1,B.fim-1);
+ B.tiros=l.tiros.map(s=>{
+  if(s.p>=0)s.p=Math.min(1,s.p+1/(60*.65));
+  const de=s.meu?B.ax:B.ex,ate=s.meu?B.ex:B.ax,y0=s.y0-30,y1=s.y-30,p=Math.max(0,s.p);
+  return{meu:s.meu,tp:s.tp,r:s.hab?13:8,x:de+(ate-de)*p,y:y0+(y1-y0)*p,vx:(ate-de)/39,vy:(y1-y0)/39,prep:s.p<0?Math.max(1,Math.round(-s.p/.35*PREPARO)):0};
+ });
+}
+const rotuloDuelo=()=>{const l=B.srv,pontos=t_=>t_.map(m=>m.hp>0?'●':'○').join('');
+ x.textAlign='left';x.font='bold 11px system-ui';x.lineWidth=3;x.strokeStyle='#1b1a2e';
+ const escreve=(s,a,b,cor='#fff',al='left')=>{x.textAlign=al;x.strokeText(s,a,b);x.fillStyle=cor;x.fillText(s,a,b);x.textAlign='left'};
+ escreve(`${l.eu.nome} ${pontos(l.eu.time)}`,8,57);escreve(`${l.ele.nome} ${pontos(l.ele.time)}`,352,57,'#fff','right');
+ escreve(`${Math.floor(l.tempo/60)}:${String(l.tempo%60).padStart(2,'0')}`,180,30,'#ffe66d','center');
+ if(l.aviso)escreve(l.aviso,180,386,'#fff','center');
+ const recarga=[l.cd.atk>0&&`Ataque ${l.cd.atk.toFixed(1)}s`,l.cd.hab>0&&`Habilidade ${l.cd.hab.toFixed(1)}s`].filter(Boolean).join('  ·  ');if(recarga)escreve(recarga,180,370,'#9fe3f5','center');
+ if(l.contagem>0){x.font='bold 64px system-ui';escreve(String(Math.ceil(l.contagem)),180,200,'#ffcf3f','center')}
+};
+const roupaDele=()=>outros[B.srv.ele.pid]?.r;
+function arenaDuelo(){
+ animaDuelo();const m=B.eu,ini=B.ini;
+ x.save();if(B.shake>0){B.shake--;x.translate(rnd(9)-4,rnd(9)-4)}
+ fundo(0);x.fillStyle='rgba(90,60,170,.3)';x.fillRect(-9,-9,378,418);
+ pessoa(B.ex+44,B.ep-15,false,'#8b5cf6',roupaDele());
+ if(ini.hp>0)comPose('i',B.ex,B.ep,-1,()=>bicho(x,ini.id,B.ex,B.ey,30,-1,B.flashE>0&&B.flashE--%2));
+ eu(B.px-20,B.py-15,false);
+ if(m.hp>0)desenhaMeu(m,B.flashA>0&&B.flashA--%2);
+ for(const s of B.tiros)if(!s.prep)projetil(s);
+ barra(202,8,ini);barra(8,8,m);rotuloDuelo();x.restore();
+}
+const arenaPv=arena;arena=function(){B?.pvp?arenaDuelo():arenaPv()};
+function golpear(golpe){if(B?.pvp&&!B.fim&&!B.srv.contagem)manda_('atacar',{golpe})}
+const ataPv=ataca;ataca=function(e){B?.pvp?golpear(e?'hab':'atk'):ataPv(e)};
+const lancaPv=lanca;lanca=function(){if(!B?.pvp)lancaPv()};
+function trocarDuelo(){
+ if(!B?.pvp||B.fim)return;const t_=B.srv.eu.time,i=B.srv.eu.i;
+ for(let n=1;n<t_.length;n++){const k=(i+n)%t_.length;if(t_[k].hp>0)return manda_('trocar',{i:k})}
+ msg('Não há outro Ponlon em condições.');
+}
+/* botões da batalha, e o botão de interagir quando há um jogador ao lado */
+const perto_=()=>NET&&!B&&!dentro&&!voando?Object.values(outros).find(p=>(!p.d||p.d===2000)&&Math.hypot(p.x-wp.x,p.y-wp.y)<75):null;
+function interagir(p){
+ abre(`<button id="v">Voltar</button><h2>${esc(p.nome)}</h2><div class="g"><button id="tr_">Trocar Ponlons</button><button id="ds_">Desafiar para batalha</button></div>`);
+ $('v').onclick=fecha;liga('tr_',async()=>{await sincroniza();await api('troca',{op:'pedir',alvo:p.id});fecha();msg('Pedido de troca enviado.')});liga('ds_',()=>desafiar(p.id));
+}
+const botaoAcao=(nome,f,tom_)=>{const b=document.createElement('button');b.textContent=nome;if(tom_)b.dataset.t=tom_;b.onpointerdown=e=>{e.preventDefault();f()};b.onkeydown=e=>{if(e.key==='Enter')f()};return b};
+let vizinho='';
+const botoesPv=botoes;
+botoes=function(){
+ if(B?.pvp){$('acoes').replaceChildren(botaoAcao('Ataque',()=>golpear('atk'),'perigo'),botaoAcao('Habilidade',()=>golpear('hab'),'forte'),botaoAcao('Trocar',trocarDuelo),botaoAcao('Desistir',()=>confirmaDesistir(),'perigo'));return}
+ botoesPv();vizinho='';
+ const p=modo!=='batalha'&&!dialogo&&perto_();if(p){vizinho=p.id;$('acoes').prepend(botaoAcao('👤 '+p.nome,()=>interagir(p),'bom'))}
+};
+let desistindo=0;
+function confirmaDesistir(){if(Date.now()-desistindo<3000)return manda_('recusar');desistindo=Date.now();msg('Toque em Desistir de novo para confirmar.')}
+const quadroPv=quadro;
+quadro=function(){quadroPv();if(NET&&modo==='mundo'&&!B&&!dialogo&&t%20===0&&(perto_()?.id||'')!==vizinho)botoes()};
+const deixaPv=deixa;deixa=function(){pvpK=null;deixaPv()};
+/* ===== PONLOJA AMARELA e BICICLETAS ===== */
+TC.amarela=['#ffc800','★ PONLOJA','#fff0a8','#c99a00','Ponloja Amarela'];
+/* coloca a loja perto da cidade inicial, só sobre chão livre, nas duas gerações */
+function poeLoja(mapa_,casas_,ocupados){
+ const w=5,h=3,livre=(i,j)=>{for(let b=j;b<=j+h+1;b++)for(let a=i-1;a<=i+w;a++){if(!'.gF'.includes(mapa_[b]?.[a]??'x')||ocupados.some(o=>o.i===a&&o.j===b))return false}return true};
+ let melhor=null;
+ for(let j=2;j<mapa_.length-6;j++)for(let i=2;i<mapa_[0].length-8;i++){const d=Math.hypot(i+2-11,j+2-33);if((!melhor||d<melhor.d)&&livre(i,j))melhor={i,j,d}}
+ if(!melhor)return null;
+ const{i,j}=melhor,c={i,j,t:'amarela',w,h,n:casas_.length,di:i+2,dj:j+h-1};casas_.push(c);
+ for(let b=j;b<=j+h;b++)for(let a=i-1;a<=i+w;a++)mapa_[b][a]='.';
+ for(let b=j;b<j+h;b++)for(let a=i;a<i+w;a++)mapa_[b][a]='H';
+ mapa_[c.dj][c.di]='D';mapa_[c.dj+1][c.di]='P';return c;
+}
+for(const n of[1,2]){const g=GERACOES[n];const c=poeLoja(g.mapa,g.casas,[...g.npcs,...g.trein,...g.baus]);
+ if(c&&n===GER){casas.push({...c});for(let b=c.j;b<=c.j+c.h;b++)for(let a=c.i-1;a<=c.i+c.w;a++)mapa[b][a]=g.mapa[b][a]}}
+
+/* ---------- Ponlons à venda ---------- */
+const PRECO_PONLON={c:800,r:2500,i:3000};
+function aVenda(){
+ const evoluidos=new Set(Object.keys(S).map(k=>requisito(k)?.para).filter(Boolean)),iniciais=['chudar','asunfler','plomodov','piero'];
+ return Object.keys(S).filter(id=>!evoluidos.has(id)&&id!=='guardiao'&&!ehLenda(id)&&!ehEv(id)&&!isJ(id)&&!id.startsWith('e_')&&!(id.endsWith('2')&&iniciais.includes(id.slice(0,-1)))&&!['l','m','x'].includes(RARIDADE[id])&&!(eZ(id)&&(DEF2[id]?.unico||(DEF2[id]?.st||1)>1)))
+  .map(id=>{const k=iniciais.includes(id)||(eZ(id)&&DEF2[id]?.ini!==undefined)?'i':RARIDADE[id]==='r'?'r':'c';return{id,preco:PRECO_PONLON[k],nv:k==='c'?5:10}});
+}
+let pagLoja=0,filtroLoja='';
+function ponloja(){
+ abre(`<button id="v">Sair da loja</button><h2 style="color:#ffc800">★ Ponloja Amarela</h2><p>Moedas: <b>${J.moedas}</b></p><div class="g"><button id="lp">Ponlons</button><button id="lb">🚲 Bicicletas</button></div>`);
+ $('v').onclick=fecha;$('lp').onclick=()=>{pagLoja=0;lojaPonlons()};$('lb').onclick=lojaBikes;
+}
+function lojaPonlons(){
+ const todos=aVenda().filter(p=>!filtroLoja||S[p.id][1]===filtroLoja||S[p.id][2]===filtroLoja),max=Math.max(1,Math.ceil(todos.length/6));pagLoja=lim(pagLoja,0,max-1);
+ abre(`<button id="v">Voltar</button><h2>Ponlons à venda</h2><p>Moedas: <b>${J.moedas}</b></p>
+ <select id="ft" aria-label="Filtrar por tipo" style="padding:9px"><option value="">Todos os tipos</option>${Object.keys(T).map(k=>`<option value="${k}" ${k===filtroLoja?'selected':''}>${T[k][0]}</option>`).join('')}</select>
+ <div class="g">${todos.slice(pagLoja*6,pagLoja*6+6).map(p=>{const a=atr(p.id);return`<div class="card">${card(p.id,`<small>Nv ${p.nv} · Vida ${40+p.nv*6+(forte(p.id)?25:0)}<br>Atq ${a.atq} · Def ${a.def} · Vel ${a.vel}${tenho(p.id)?'<br>Você já tem um ✓':''}</small><button data-c="${p.id}">Comprar · ${p.preco}</button>`)}</div>`}).join('')||'<p>Nenhum deste tipo.</p>'}</div>
+ <p>Página ${pagLoja+1} de ${max}</p><div class="g"><button id="an">◀ Anterior</button><button id="px">Próxima ▶</button></div>`);
+ $('v').onclick=ponloja;$('ft').onchange=e=>{filtroLoja=e.target.value;pagLoja=0;lojaPonlons()};
+ $('an').onclick=()=>{pagLoja--;lojaPonlons()};$('px').onclick=()=>{pagLoja++;lojaPonlons()};
+ $('janela').querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>confirmaCompra(todos.find(p=>p.id===b.dataset.c)));
+}
+function confirmaCompra(p){
+ if(J.moedas<p.preco)return msg(`Faltam ${p.preco-J.moedas} moedas. Vença batalhas para ganhar mais.`);
+ abre(`<h2>Comprar ${S[p.id][0]}?</h2><div class="card">${card(p.id,`<small>Nv ${p.nv} · ${p.preco} moedas</small>`)}</div><div class="g"><button id="v">Não</button><button id="s">Sim, comprar</button></div>`);
+ $('v').onclick=lojaPonlons;let feito=false;
+ $('s').onclick=()=>{if(feito||J.moedas<p.preco)return;feito=true;J.moedas-=p.preco;const m=novo(p.id,p.nv);m.hp=maxhp(m);J.time.push(m);J.vistos[p.id]=1;const paraBox=arruma(J).includes(m);salva();tom(784,.15);tom(1175,.25,'triangle',.1);lojaPonlons();msg(`${S[p.id][0]} é seu! ${paraBox?'Foi para a PonBox (time cheio).':'Entrou no seu time.'}`)};
+}
+
+/* ---------- bicicletas ---------- */
+const BIKES={trilha:['Trilha',600,1.6,'#2f9a4a'],veloz:['Veloz',1800,1.9,'#2f7fd8'],cometa:['Cometa',4000,2.2,'#d9334a']};
+let pedal=false,giroRoda=0;
+const fichaBike=k=>`<canvas data-bk="${k}" width="120" height="100"></canvas><b>${BIKES[k][0]}</b><small>Velocidade ×${String(BIKES[k][2]).replace('.',',')}</small>`;
+function pintaBikes(){$('janela').querySelectorAll('canvas[data-bk]').forEach(c=>{const g=c.getContext('2d');g.setTransform(2,0,0,2,60,48);desenhaBike(g,0,6,BIKES[c.dataset.bk][3],0)})}
+function lojaBikes(){
+ J.bikes??={};
+ abre(`<button id="v">Voltar</button><h2>Bicicletas</h2><p>Moedas: <b>${J.moedas}</b></p><div class="g">${Object.entries(BIKES).map(([k,b])=>`<div class="card">${fichaBike(k)}${J.bikes[k]?`<button data-u="${k}">${J.bike===k?'✓ Escolhida':'Escolher'}</button>`:`<button data-b="${k}">Comprar · ${b[1]}</button>`}</div>`).join('')}</div>`);
+ pintaBikes();$('v').onclick=ponloja;
+ $('janela').querySelectorAll('[data-b]').forEach(b=>b.onclick=()=>{const k=b.dataset.b,preco=BIKES[k][1];if(J.bikes[k])return;if(J.moedas<preco)return msg(`Faltam ${preco-J.moedas} moedas.`);J.moedas-=preco;J.bikes[k]=1;J.bike=k;salva();tom(880,.2);lojaBikes();msg(`Bicicleta ${BIKES[k][0]} comprada! Lá fora, toque em Pedalar.`)});
+ $('janela').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{J.bike=b.dataset.u;salva();lojaBikes()});
+}
+function minhasBikes(){
+ J.bikes??={};const minhas=Object.keys(J.bikes).filter(k=>BIKES[k]);
+ abre(`<button id="v">Voltar</button><h2>Minhas bicicletas</h2>${minhas.length?`<div class="g">${minhas.map(k=>`<div class="card">${fichaBike(k)}<button data-u="${k}">${J.bike===k?'✓ Escolhida':'Escolher'}</button></div>`).join('')}</div>`:'<p>Você ainda não tem bicicleta. Compre na <b>Ponloja Amarela</b>, perto da primeira cidade.</p>'}`);
+ pintaBikes();$('v').onclick=menu;$('janela').querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{J.bike=b.dataset.u;ultPos='';salva();minhasBikes()});
+}
+function pedalar(){
+ if(!J||modo!=='mundo'||dentro||dialogo)return;
+ if(pedal){pedal=false;ultPos='';botoes();return msg('Você desmontou.')}
+ if(voando||nadando)return msg('Desça primeiro para pegar a bicicleta.');
+ if(!J.bikes?.[J.bike])return;pesca=null;pedal=true;ultPos='';tom(988,.08);tom(1319,.12,'triangle',.07);botoes();
+}
+velMundo=()=>pedal?2.8*BIKES[J.bike][2]:2.8;
+/* de bicicleta o corpo é mais largo: confere também as bordas, para não entrar em parede, árvore ou água */
+const livreXa=livreX,livreYa=livreY;
+livreX=(nx,y)=>pedal?![-3,13].some(dy=>solido(nx+Math.sign(hx)*12,y+dy)):livreXa(nx,y);
+livreY=(px,ny)=>pedal?![-9,9].some(dx=>solido(px+dx,ny+(dy_>0?14:dy_<0?0:8))):livreYa(px,ny);
+let ondeAntes='';
+const mundoB=mundo;
+mundo=function(){
+ if(pedal&&(dentro||voando||nadando||pesca||!J.bikes?.[J.bike])){pedal=false;ultPos='';botoes()}
+ const ax=wp.x,ay=wp.y;mundoB();
+ const onde=`${!!dentro}${voando}${nadando}`;if(onde!==ondeAntes){ondeAntes=onde;botoes()} // o botão de pedalar acompanha onde você está
+ if(pedal){giroRoda+=Math.min(9,Math.hypot(wp.x-ax,wp.y-ay))/9}
+};
+const botoesB=botoes;
+botoes=function(){
+ botoesB();if(!J||dialogo||modo==='batalha'||dentro||voando||nadando||!J.bikes?.[J.bike])return;
+ const b=botaoAcao(pedal?'Descer 🚲':'Pedalar 🚲',pedalar,'bom');$('acoes').prepend(b);
+};
+const menuB=menu;
+menu=function(){menuB();if(!J)return;const g=$('janela').querySelector('.g'),b=document.createElement('button');b.textContent='🚲 Bicicletas';b.onclick=minhasBikes;g.insertBefore(b,g.children[2])};
+const deixaB=deixa;deixa=function(){pedal=false;deixaB()};
+
+/* ---------- desenho 2D (de lado, virada para a direita) ---------- */
+function desenhaBike(c,px,py,cor,a){
+ const linha=(pts,k,w)=>{c.strokeStyle=k;c.lineWidth=w;c.beginPath();pts.forEach(([u,v],n)=>n?c.lineTo(px+u,py+v):c.moveTo(px+u,py+v));c.stroke()};
+ c.lineCap='round';
+ for(const s of[-13,13]){c.strokeStyle='#1b1a2e';c.lineWidth=2.5;c.beginPath();c.arc(px+s,py+7,8,0,7);c.stroke();for(let n=0;n<3;n++){const g=a+n*1.047;linha([[s+Math.cos(g)*7,7+Math.sin(g)*7],[s-Math.cos(g)*7,7-Math.sin(g)*7]],'#8a90a8',1)}}
+ linha([[-13,7],[-1,8],[-5,-4],[-13,7]],cor,2.5);linha([[-5,-4],[8,-5],[-1,8]],cor,2.5);linha([[13,7],[7,-10],[12,-11]],cor,2.5);
+ linha([[-9,-5],[-2,-5]],'#1b1a2e',3);
+}
+/* ciclista completo: perna de trás, bicicleta, tronco sentado, perna da frente */
+function ciclista(c,px,py,roupa,camisa,k,a){
+ const calca=CALCAS[roupa?.k]||'#2b3060';
+ const perna=(fase,cor)=>{const pex=px-1+Math.cos(a+fase)*4.5,pey=py+8+Math.sin(a+fase)*4.5,qx=px-5,qy=py-6,jx=(qx+pex)/2+5,jy=(qy+pey)/2-2;
+  c.lineCap='round';c.strokeStyle=cor;c.lineWidth=4;c.beginPath();c.moveTo(qx,qy);c.lineTo(jx,jy);c.lineTo(pex,pey);c.stroke();c.fillStyle='#3b2a20';c.fillRect(pex-2,pey-1,6,3)};
+ perna(3.14,'#1b1a2e');desenhaBike(c,px,py,BIKES[k][3],a*.7);
+ c.save();c.beginPath();c.rect(px-30,py-60,60,54);c.clip();desenhaPessoa(c,px-3,py-12,false,camisa,roupa);c.restore();
+ c.strokeStyle=camisa;c.lineWidth=4;c.beginPath();c.moveTo(px-1,py-15);c.lineTo(px+10,py-11);c.stroke();
+ perna(0,calca);
+}
+const euB=eu;
+eu=function(px,py,andando){
+ if(pedal&&modo!=='batalha'&&!dentro&&!voando&&!nadando&&!lista3())return ciclista(x,px,py,J.roupa,CORES[J.roupa?.c]||'#ff6b5c',J.bike,giroRoda);
+ return euB(px,py,andando);
+};
+/* no visual 3D quem desenha é o tres.js, que troca esta função */
+let lista3=()=>false;
+const outroB=outro;
+outro=function(p){
+ if(!BIKES[p.r?.m]||p.d)return outroB(p);
+ if(p.ux!==undefined&&(p.x!==p.ux||p.y!==p.uy)){p.ang=Math.atan2(p.x-p.ux,p.y-p.uy);p.roda=(p.roda||0)+.35}p.ux=p.x;p.uy=p.y;
+ if(lista3()){pessoa(p.x,p.y-4,false,'#8b5cf6',{...p.r,ang:p.ang||0,roda:p.roda||0})}
+ else{x.save();x.translate(p.x,0);x.scale(Math.sin(p.ang||1)<0?-1:1,1);ciclista(x,0,p.y-4,p.r,CORES[p.r.c]||'#8b5cf6',p.r.m,p.roda||0);x.restore()}
+ x.fillStyle='#1b1a2e';x.font='bold 11px system-ui';x.textAlign='center';x.fillText(p.nome,p.x,p.y-38);x.textAlign='left';
+};
+/* a loja amarela é fácil de achar: listras no telhado e placa com moeda */
+const mapaB=desenhaMapa;
+desenhaMapa=function(cx,cy){
+ mapaB(cx,cy);
+ for(const c of casas){if(c.t!=='amarela')continue;const a=c.i*C,b=c.j*C+(c.h-2)*C,w=c.w*C;if(a+w<cx||a>cx+360||b+2*C<cy||b-C>cy+400)continue;
+  for(let n=0;n<w;n+=20){x.fillStyle=n%40?'#fff':'#ffc800';x.fillRect(a+n,b+24,Math.min(20,w-n),8);x.beginPath();x.arc(a+n+10,b+32,10,0,3.14);x.fill()}
+  const mx=a+w/2,my=b-10+Math.sin(t/12)*3;x.fillStyle='#ffc800';x.strokeStyle='#1b1a2e';x.lineWidth=3;x.beginPath();x.arc(mx,my,13,0,7);x.fill();x.stroke();x.fillStyle='#1b1a2e';x.font='bold 15px system-ui';x.textAlign='center';x.fillText('★',mx,my+5);x.textAlign='left'}
+};
 /* ===== VISUAL 3D: o jogo continua o mesmo; só o desenho muda (o 2D continua no menu) ===== */
 (()=>{
 const tela3=document.createElement('canvas'),gl=tela3.getContext('webgl',{antialias:true});
@@ -3273,11 +3514,15 @@ function criatura(id,px,py,pz,giro,esc,{passo=0,flash=false,frente=1,mega=false,
  desenhaRelevo(r,f.tex,trs([x_,y_,pz],[0,vira,rz],[e*p.sx,e*p.sy,e*p.sx]),p.cab,flash);
 }
 /* ---------- pessoas (com a roupa escolhida) ---------- */
-function gente(px,py,pz,giro,passo,camisa='#ff6b5c',r,{montado=false,sobre}={}){
- const base=sobre||trs([px,py+Math.abs(Math.sin(passo))*.06,pz],[0,giro,0]),vento=montado?.55+Math.sin(t/4)*.18:passo?.34+Math.sin(t/5)*.16:.16+Math.sin(t/13)*.05,p=(m,c,q,s,ro)=>desenha(m,c,mul(base,trs(q,ro,s)),.025),o=Math.sin(passo)*.6,h=r?.h||'';
+function gente(px,py,pz,giro,passo,camisa='#ff6b5c',r,{montado=false,sobre,pedala}={}){
+ const sentado=pedala!==undefined,base=sobre||trs([px,sentado?py+.14:py+Math.abs(Math.sin(passo))*.06,pz],[0,giro,0]),vento=montado?.55+Math.sin(t/4)*.18:passo?.34+Math.sin(t/5)*.16:.16+Math.sin(t/13)*.05,p=(m,c,q,s,ro)=>desenha(m,c,mul(base,trs(q,ro,s)),.025),o=Math.sin(passo)*.6,h=r?.h||'';
  const calca=CALCAS[r?.k]||'#2b3060';
  for(const s of[-1,1]){
-  if(montado){ // sentado: coxas abertas sobre as costas, canelas descendo pelos lados, mãos na frente
+  if(sentado){ // na bicicleta: coxa e canela seguem o pedal, mãos no guidão
+   const a=pedala+(s>0?0:Math.PI),pe=[s*.17,.22+Math.sin(a)*.15,.12+Math.cos(a)*.15],q=[s*.13,.57,-.14],j=[s*.16,(q[1]+pe[1])/2+.1,(q[2]+pe[2])/2+.22];
+   const seg=(u,v,r,cor_)=>{const d=[v[0]-u[0],v[1]-u[1],v[2]-u[2]],L=Math.hypot(...d)||1;p(tubo,cor_,[(u[0]+v[0])/2,(u[1]+v[1])/2,(u[2]+v[2])/2],[r,L,r],[Math.acos(d[1]/L),Math.atan2(d[0],d[2]),0])};
+   seg(q,j,.11,calca);seg(j,pe,.09,calca);p(bola,'#3b2a20',pe,[.1,.07,.16]);seg([s*.3,1.04,.02],[s*.25,.82,.46],.08,camisa);p(bolinha,'#f0c29a',[s*.25,.8,.48],[.08,.08,.08]);
+  }else if(montado){ // sentado: coxas abertas sobre as costas, canelas descendo pelos lados, mãos na frente
    p(tubo,calca,[s*.45,.52,.14],[.12,.62,.12],[-.35,0,s*1.32]);p(tubo,calca,[s*.76,.29,.26],[.1,.48,.1],[.12,0,-s*.08]);p(bola,'#3b2a20',[s*.78,.04,.31],[.11,.09,.17]);
    p(tubo,camisa,[s*.29,.86,.24],[.08,.56,.08],[-1.15,-s*.12,0]);p(bolinha,'#f0c29a',[s*.24,.74,.5],[.08,.08,.08]);
   }else{p(tubo,calca,[s*.14,.27,Math.sin(s*o)*.14],[.11,.55,.11],[-s*o,0,0]);p(bola,'#3b2a20',[s*.14,.04,Math.sin(s*o)*.3+.05],[.12,.08,.17]);
@@ -3297,6 +3542,18 @@ function gente(px,py,pz,giro,passo,camisa='#ff6b5c',r,{montado=false,sobre}={}){
  if(r?.n==='medalha'){for(const s of[-1,1])p(caixa3,'#4a5cd0',[s*.06,1,.22],[.045,.26,.025],[0,0,s*.42]);p(bolinha,'#ffcf3f',[0,.86,.25],[.1,.1,.045])}
  if(r?.b==='capa'){p(caixa3,'#c4202f',[0,1.07-Math.cos(vento)*.48,-.24-Math.sin(vento)*.48],[.62,.96,.05],[vento,0,0]);p(bolinha,'#ffe66d',[0,1.08,-.23],[.07,.07,.07])}
  if(r?.b==='mochila')p(caixa3,'#8a5a36',[0,.85,-.32],[.42,.46,.22]);
+}
+/* ---------- bicicleta: rodas que giram, quadro, selim, guidão e pedais ---------- */
+function bike3(px,pz,giro,k,roda){
+ const base=trs([px,0,pz],[0,giro,0]),cor_=BIKES[k][3],p=(m,c,q,s,ro,o=.02)=>desenha(m,c,mul(base,trs(q,ro,s)),o);
+ const seg=(u,v,r,c)=>{const d=[v[0]-u[0],v[1]-u[1],v[2]-u[2]],L=Math.hypot(...d)||1;p(tubo,c,[(u[0]+v[0])/2,(u[1]+v[1])/2,(u[2]+v[2])/2],[r,L,r],[Math.acos(d[1]/L),Math.atan2(d[0],d[2]),0])};
+ for(const z of[-.62,.66]){const ponto=(a,r)=>[0,.36+Math.sin(a)*r,z+Math.cos(a)*r];
+  for(let n=0;n<12;n++)seg(ponto(n*.5236,.34),ponto((n+1)*.5236,.34),.055,'#1b1a2e');
+  for(let n=0;n<3;n++){const a=roda*.7+n*1.047;seg(ponto(a,.31),ponto(a+Math.PI,.31),.018,'#c8ced8')}}
+ const tras=[0,.36,-.62],eixo=[0,.36,.12],selim=[0,.68,-.18],frente=[0,.36,.66],gui=[0,.8,.48];
+ for(const[u,v]of[[tras,eixo],[eixo,selim],[selim,tras],[selim,gui],[eixo,gui],[gui,frente]])seg(u,v,.05,cor_);
+ p(bola,'#1b1a2e',[0,.71,-.2],[.11,.055,.2]);seg([-.3,.84,.48],[.3,.84,.48],.035,'#1b1a2e');seg(gui,[0,.84,.48],.035,'#1b1a2e');
+ for(const s of[-1,1]){const a=roda+(s>0?0:Math.PI),pe=[s*.17,.36+Math.sin(a)*.15,.12+Math.cos(a)*.15];seg(eixo,pe,.03,'#8a90a8');p(caixa3,'#1b1a2e',pe,[.16,.045,.09])}
 }
 /* ---------- ave de montaria: corpo, asas em duas partes e cauda nas cores do Ponlon, com o rosto dele ---------- */
 function ave(id,px,py,pz,giro,esc,inclina=0,roupa,camisa){
@@ -3345,7 +3602,9 @@ function monta(bi,bj){
   p(caixa3,'#7a4a21',[porta,.72,fz-.1],[.85,1.44,.1]);p(bolinha,'#ffd23f',[porta+.25,.72,fz],[.07,.07,.07]);
   for(const a of[-1,1]){const jx=porta+a*(w*.3);p(caixa3,'#8fd3ff',[jx,1.3,fz-.12],[.65,.65,.08]);p(caixa3,'#1b1a2e',[jx,1.3,fz-.08],[.06,.65,.04])}
   if(c.t==='cura'){p(caixa3,'#e0364f',[porta,1.95,fz-.04],[.6,.18,.08]);p(caixa3,'#e0364f',[porta,1.95,fz-.04],[.18,.6,.08])}
-  if(c.t!=='casa'&&c.t!=='cura'&&c.t!=='loja')for(const a of[-1,1]){p(tubo,'#e8e0d0',[porta+a*.75,.85,fz],[.14,1.7,.14]);p(bolinha,teto,[porta+a*.75,1.85,fz],[.22,.22,.22])}
+  if(c.t==='amarela'){for(let n=0;n<8;n++)p(caixa3,n%2?'#ffffff':'#ffc800',[px-w/2+(n+.5)*w/8,1.85,pz+prof/2+.18],[w/8,.1,.6],[.3,0,0]);
+   p(tubo,'#ffc800',[px,4.55,pz],[.62,.16,.62],[1.5708,0,0]);p(piramide,'#ffffff',[px,4.55,pz+.12],[.3,.55,.1]);p(tubo,'#8a6a00',[px,3.95,pz],[.1,.7,.1])}
+  if(c.t!=='casa'&&c.t!=='cura'&&c.t!=='loja'&&c.t!=='amarela')for(const a of[-1,1]){p(tubo,'#e8e0d0',[porta+a*.75,.85,fz],[.14,1.7,.14]);p(bolinha,teto,[porta+a*.75,1.85,fz],[.22,.22,.22])}
  }
  return buffer(d);
 }
@@ -3368,6 +3627,7 @@ function texto(px,py,pz,txt,cor_='#fff',fonte='bold 11px system-ui'){const p=pro
  x.font=fonte;x.textAlign='center';x.lineWidth=3;x.strokeStyle='#1b1a2e';x.strokeText(txt,p.x,p.y);x.fillStyle=cor_;x.fillText(txt,p.x,p.y);x.textAlign='left'}
 /* ---------- capturar o que o jogo quis desenhar ---------- */
 let lista=null; // enquanto o jogo roda, anota quem seria desenhado e onde
+lista3=()=>!!lista;
 const rascunho=document.createElement('canvas');rascunho.width=360;rascunho.height=400;const g2=rascunho.getContext('2d');
 function anota(o,px,py){const m=g2.getTransform();o.x=m.a*px+m.c*py+m.e;o.y=m.b*px+m.d*py+m.f;lista.push(o)}
 const bicho0=bicho;bicho=function(c,id,px,py,r,f=1,branco){if(lista&&c===g2)return anota({t:'b',id,r,f},px,py);return bicho0(c,id,px,py,r,f,branco)};
@@ -3400,7 +3660,7 @@ function mundo3(){
  // quem o jogo desenhou neste quadro (moradores, treinadores, amigos, seguidor, chefes)
  for(const o of vista){
   const wx=(o.x+cx)/C*U,wz=(o.y+cy)/C*U;if(Math.abs(wx-px)>18||Math.abs(wz-pz)>18)continue;
-  if(o.t==='p'){sombra(wx,wz+.2,.42);gente(wx,0,wz+4/C*U,0,0,CORES[o.r?.c]||o.camisa||'#ff6b5c',o.r)}
+  if(o.t==='p'){sombra(wx,wz+.2,.42);if(BIKES[o.r?.m]){bike3(wx,wz+4/C*U,o.r.ang,o.r.m,o.r.roda);gente(wx,0,wz+4/C*U,o.r.ang,0,CORES[o.r.c]||'#8b5cf6',o.r,{pedala:o.r.roda})}else gente(wx,0,wz+4/C*U,0,0,CORES[o.r?.c]||o.camisa||'#ff6b5c',o.r)}
   else if(o.t==='b'&&!voando&&!nadando){
    if(o.id===meu&&o.r===10){const sx=wx-seg.x,sz=wz-seg.z,sd=Math.hypot(sx,sz);if(sd>6)seg={x:wx,z:wz};else{seg.x+=sx*.2;seg.z+=sz*.2;if(sd>.08)giroSeg=anguloPara(giroSeg,Math.atan2(sx,sz),.25)}criatura(o.id,seg.x,0,seg.z,giroSeg,.75,{passo:sd>.08?t/5:0,frente:Math.sin(giroSeg)<0?-1:1})}
    else criatura(o.id,wx,0,wz,0,lim(o.r/18,.7,1.8),{frente:o.f||1})}
@@ -3408,6 +3668,7 @@ function mundo3(){
  const r=J.roupa,camisa=CORES[r?.c]||'#ff6b5c',voz=voando?voador():nadando?(nadador()||J.time.find(m=>nada_(m.id))):null;
  if(voando&&voz){const y=ar+Math.sin(t/11)*.2,curva=Math.atan2(Math.sin(giroEu-giroAntes),Math.cos(giroEu-giroAntes));inclinaVoo=suave(inclinaVoo,lim(-curva*5,-.45,.45),.1);giroAntes=giroEu;sombra(px,pz,.9);ave(voz.id,px,y+.5,pz,giroEu,1.2,inclinaVoo,r,camisa)}
  else if(nadando){const id=voz?.id||meu,y=-.05+Math.sin(t/12)*.08;criatura(id,px,y,pz,giroEu,1.3,{frente:olha_(),passo:t/8});gente(px,y+.75,pz-.3,giroEu,0,camisa,r);desenha(tubo,'#8fd3ff',trs([px,-.06,pz],undefined,[1.1+(t%40)/60,.02,1.1+(t%40)/60]),0,1,.35)}
+ else if(pedal){sombra(px,pz,.6);bike3(px,pz,giroEu,J.bike,giroRoda);gente(px,0,pz,giroEu,0,camisa,r,{pedala:giroRoda})}
  else{sombra(px,pz,.42);gente(px,0,pz,giroEu,passo,camisa,r)}
  if(pesca)vara3(px,pz);
  // altares das lendas, festa e Guardião
@@ -3478,7 +3739,7 @@ function sala3(){
 }
 /* ---------- batalha ---------- */
 function batalha3(){
- const m=J.time[J.at],ini=B.ini,X=a=>(a-180)/40,Y=a=>(CHAO-a)/40,g=regiao(),gin=!B.fila?null:TC[B.lider],escura=(g?.camara!==undefined&&!B.fila)||B.lider==='guardiao'||dentro?.t==='sino';
+ const m=B.pvp?B.eu:J.time[J.at],ini=B.ini,X=a=>(a-180)/40,Y=a=>(CHAO-a)/40,g=regiao(),gin=!B.fila?null:TC[B.lider],escura=(g?.camara!==undefined&&!B.fila)||B.lider==='guardiao'||dentro?.t==='sino';
  const chaoC=gin?gin[3]:B.lider==='guardiao'?'#3a3560':nadando?'#3d9be9':escura?(g?.chao[0]||'#3a3050'):g?g.chao[0]:'#73c65a';
  ceu=cor(gin?gin[2]:escura?'#1a1430':'#9fd8ff');neblina=[20,22];
  const treme=B.shake>0?(Math.random()-.5)*.15:0,Z=py=>(py-LAM)/21;
@@ -3491,7 +3752,8 @@ function batalha3(){
   else if(!nadando){desenha(tubo,'#7a4a2a',trs([a,.5*e,z],undefined,[.2,e,.2]));desenha(bola,g?g.arv[0]:'#2f8f46',trs([a,1.6*e,z],undefined,[.9*e,.8*e,.9*e]),.035)}}
  const zm=Z(B.py),zi=Z(B.ep),passoM=Math.abs(B.vy)>.4?t/4:0,passoI=Math.abs(B.ve)>.4?t/4:0;
  sombra(X(B.px)-.35,zm,.4);gente(X(B.px)-.35,0,zm,1.35,passoM,CORES[J.roupa?.c]||'#ff6b5c',J.roupa);
- const mega=emMega(m)&&!(B.trans>30);
+ if(B.pvp){sombra(X(B.ex)+.9,zi,.4);gente(X(B.ex)+.9,0,zi,-1.35,Math.abs(B.ve)>.4?t/4:0,CORES[roupaDele()?.c]||'#8b5cf6',roupaDele())}
+ const mega=!B.pvp&&emMega(m)&&!(B.trans>30);
  if(m.hp>0)criatura(m.id,X(B.ax),0,zm,.95,mega?1.3:1.15,{passo:passoM,flash:B.flashA>0&&(t>>2)%2,frente:1,mega,pose:pose('m'),dir:1,volta:.3});
  const capt=B.cap&&B.cap.f>=50;
  if(ini.hp>0&&!B.capturado&&!capt){const boss=ini.id==='guardiao';criatura(ini.id,X(B.ex),0,zi,-.95,boss?1.75:1.3,{passo:passoI,flash:B.flashE>0&&(t>>2)%2,frente:-1,pose:pose('i'),dir:-1,volta:-.3})}
@@ -3510,6 +3772,7 @@ function batalha3(){
  for(const p of parts){const q=projeta(X(p.x),1.15,Z(p.y+30));if(q){x.fillStyle=p.k;x.fillRect(q.x,q.y,4,4)}}
  if(B.trans>0){const f=80-B.trans;if(f>44&&f<62){x.fillStyle=`rgba(255,255,255,${1-Math.abs(f-52)/9})`;x.fillRect(0,0,360,400)}}
  barra(202,8,ini);barra(8,8,m);
+ if(B.pvp){rotuloDuelo();return}
  x.fillStyle='rgba(29,33,64,.85)';x.fillRect(232,58,120,18);x.fillStyle='#fff';x.font='bold 13px system-ui';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)}`,240,71);
  x.font='bold 11px system-ui';const est=[B.dot>0&&'🔥 dano contínuo',B.stun>0&&'❄ sem agir'].filter(Boolean).join('  ');if(est)x.fillText(est,210,90);
  if(B.mega&&mega){x.fillStyle=MEGAS[B.megaId].cor;x.font='bold 12px system-ui';x.fillText('✦ '+MEGAS[B.megaId].nome,10,66)}
