@@ -11,6 +11,7 @@ with sync_playwright() as p:
     g=b.new_context(viewport={'width':390,'height':844},has_touch=True,device_scale_factor=2).new_page();erros=[]
     g.on('pageerror',lambda e:erros.append(str(e)));g.on('console',lambda m:m.type=='error' and erros.append(m.text))
     g.add_init_script("window.N={d:0};{const P=WebGLRenderingContext.prototype,o=P.drawArrays;P.drawArrays=function(...a){N.d++;return o.apply(this,a)}}")
+    g.add_init_script("if(!localStorage.getItem('ponlons_gfx'))localStorage.setItem('ponlons_gfx','alto')")
     g.goto('file://'+ARQ);g.wait_for_timeout(900);g.click('[data-g="1"]');g.click('[data-i=chudar]')
     fecha="J.rival='asunfler';J.rivalVisto=1;dialogo=null;cena=null;if(!$('janela').hidden)fecha()"
     g.evaluate(fecha);g.wait_for_timeout(1500);g.evaluate(fecha)

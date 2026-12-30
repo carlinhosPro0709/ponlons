@@ -3,7 +3,7 @@
 import os
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 s=open('fonte/base.html',encoding='utf8').read()
-extra=''.join(open(f'fonte/{n}.js',encoding='utf8').read() for n in ['criaturas','mundo','batalha','visual','dono','geracoes','arte2','arte2b','gen2','natal','dex2','minimapa','evolucao','eventos','controles','lendas','mega','guardiao','equipe','roupa','vida','pesca','salvar','pvp','loja','boutique','portal','liga','ilhas','animais','tres','correcoes'])
+extra=''.join(open(f'fonte/{n}.js',encoding='utf8').read() for n in ['criaturas','mundo','batalha','visual','dono','geracoes','arte2','arte2b','gen2','natal','dex2','minimapa','evolucao','eventos','controles','lendas','mega','guardiao','equipe','roupa','vida','pesca','salvar','pvp','loja','boutique','portal','liga','ilhas','animais','clima','tres','correcoes'])
 s=s.replace('</script>','</script>\n<script>\n'+extra+'</script>',1)
 os.makedirs('construido',exist_ok=True)
 open('construido/ponlons.html','w',encoding='utf8').write(s)

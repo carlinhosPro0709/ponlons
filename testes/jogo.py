@@ -28,7 +28,7 @@ with sync_playwright() as p:
         ok(T+' rival com vantagem',g.evaluate('mult(S[J.rival][1],S[meuInicial()][1])>1'),(meu,riv))
         g.wait_for_timeout(500);g.screenshot(path=f'{SAIDA}/rival_{modo}{ger}.png');fala(g)
         ok(T+' rival desafia',g.evaluate("!!B&&B.liga?.nome===RIVAL&&B.ini.id===J.rival"))
-        g.wait_for_timeout(2500);g.screenshot(path=f'{SAIDA}/bat_{modo}{ger}.png');vence(g);g.wait_for_function('!!dialogo',timeout=20000);fala(g);g.wait_for_timeout(4000)
+        g.wait_for_timeout(2500);g.screenshot(path=f'{SAIDA}/bat_{modo}{ger}.png');vence(g);g.wait_for_function('!!dialogo',timeout=20000);fala(g);g.wait_for_function('!cena',timeout=30000)
         ok(T+' rival vai embora, sem insígnia',g.evaluate('!cena&&J.rivalVisto===1&&!J.insignia&&!J.fogo'))
         r=g.evaluate(REACH);ok(T+' tudo alcançável (fora a caverna secreta por água)',r['casas']==['sino'] and r['baus']==3 and not r['npcs'],r)
         g.wait_for_timeout(200);g.screenshot(path=f'{SAIDA}/mapa_{modo}{ger}.png')
