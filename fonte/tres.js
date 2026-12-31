@@ -610,8 +610,23 @@ function batalha3(){
   desenha(s.exato?piramide:bola,s.exato?['#ff8ad8','#7ff0ff','#ffd76a'][(t>>2)%3]:c,trs([px,py,pz],[t/9,t/7,0],[r*(s.exato?1.6:1),r*(s.exato?2:1),r]),.04,1);
   if(!carregando)for(let n=1;n<6;n++)desenha(bolinha,n%2?'#ffffff':c,trs([px-s.vx*n*.05+Math.sin(n*9+t/3)*r*.5,py+Math.cos(n*7+t/4)*r*.5,pz-s.vy*n*.047],undefined,[r*.3,r*.3,r*.3]),0,1,.8)}
  if(B.cap){const c=B.cap,k=Math.min(1,c.f/30),sx=c.sx+(B.ex-c.sx)*k,sy=c.sy+(B.ey-c.sy)*k-Math.sin(k*3.14)*80,lado=c.f<30?.6:c.f<50?2.6-(c.f-30)*.08:1.05,tr=c.f>55?Math.sin(c.f/3)*.25*((c.f%35)<18):0;
-  const M=trs([X(sx),c.f<30?1+Math.sin(k*3.14)*2:1.15,Z(sy+30*k+0*(1-k))],[0,c.f<50?t/8:0,tr]);for(const s of[-1,1]){desenha(caixa3,'#ffe66d',mul(M,trs([0,s*lado/2,0],undefined,[lado,.1,.1])),.02,1);desenha(caixa3,'#ffe66d',mul(M,trs([s*lado/2,0,0],undefined,[.1,lado,.1])),.02,1)}
-  if(c.f>30)desenha(caixa3,'#b388ff',mul(M,trs([0,0,0],undefined,[lado*.8,lado*.8,lado*.8])),0,1,.35)}
+  const M=trs([X(sx),c.f<30?1+Math.sin(k*3.14)*2:1.15,Z(sy+30*k+0*(1-k))],[0,c.f<50?t/8:0,tr]),cor=QVIS[B.q]||QVIS.comum;
+  const barra=(x1,y1,x2,y2,co,esp,al=1)=>{const dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ang=Math.atan2(dy,dx);desenha(caixa3,co,mul(M,trs([(x1+x2)/2,(y1+y2)/2,0],[0,0,ang],[len+esp*.5,esp,esp])),.02,1,al)};
+  const aro=(ang,co,esp,comp,al=1)=>{const r=comp/2,pt=([u,v])=>[u*r*Math.cos(ang)-v*r*Math.sin(ang),u*r*Math.sin(ang)+v*r*Math.cos(ang)],q=[[-1,-1],[1,-1],[1,1],[-1,1]].map(pt);for(let n=0;n<4;n++)barra(...q[n],...q[(n+1)%4],co,esp,al)};
+  if(B.q==='prata'){
+   aro(Math.PI/4,cor[0],.1,lado);aro(Math.PI/4,cor[1],.055,lado*.58);
+   desenha(bola,cor[1],mul(M,trs([0,0,0],undefined,[lado*.16,lado*.16,lado*.16])),0,1,.9);
+  }else if(B.q==='ouro'){
+   desenha(bola,cor[0],mul(M,trs([0,0,0],undefined,[lado*1.1,lado*1.1,lado*1.1])),0,1,.13);
+   for(const [R,esp,co] of [[lado*.64,.095,cor[0]],[lado*.3,.06,cor[1]]]){
+    const r=R*.42,q=[];for(let n=0;n<10;n++){const a=-Math.PI/2+n*Math.PI/5,d=n%2?r:R;q.push([Math.cos(a)*d,Math.sin(a)*d])}
+    for(let n=0;n<10;n++)barra(...q[n],...q[(n+1)%10],co,esp);
+   }
+   desenha(bola,cor[1],mul(M,trs([0,0,0],undefined,[lado*.15,lado*.15,lado*.15])),0,1,1);
+  }else{
+   aro(0,cor[0],.1,lado);
+   if(c.f>30)desenha(caixa3,cor[1],mul(M,trs([0,0,0],undefined,[lado*.72,lado*.72,lado*.72])),0,1,.35);
+  }}
  if(B.escudo>0)desenha(bola,'#7ae0ff',trs([X(B.ax),1,zm],undefined,[1.2,1.3,1.2]),0,1,.22);
  if(B.trans>0){const f=80-B.trans,cm=MEGAS[B.megaId].cor;for(let n=0;n<3;n++){const r=2.2-((f*.07+n*.7)%2.2);desenha(tubo,cm,trs([X(B.ax),.2+n*.6,zm],undefined,[r,.06,r]),0,1,.45)}}
  /* avisos por cima */
@@ -621,7 +636,7 @@ function batalha3(){
  if(!dentroDeCasa)pingos(amb.chuva);
  barra(202,8,ini);barra(8,8,m);
  if(B.pvp){rotuloDuelo();return}
- x.fillStyle='rgba(29,33,64,.85)';x.fillRect(212,58,140,18);x.fillStyle='#fff';x.font='bold 13px system-ui';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)}`,218,71);
+ x.fillStyle='rgba(29,33,64,.85)';x.fillRect(162,58,190,18);x.fillStyle='#fff';x.font='bold 12px system-ui';x.fillText(`${QD[B.q][0]}: ${qtd(B.q)} · captura ${QCH[B.q]}`,168,71);
  x.font='bold 11px system-ui';const est=[B.dot>0&&'🔥 dano contínuo',B.stun>0&&'❄ sem agir'].filter(Boolean).join('  ');if(est)x.fillText(est,210,90);
  if(B.mega&&mega){x.fillStyle=MEGAS[B.megaId].cor;x.font='bold 12px system-ui';x.fillText('✦ '+MEGAS[B.megaId].nome,10,66)}
 }
